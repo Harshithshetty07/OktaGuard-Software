@@ -1,9 +1,13 @@
+// src/services/remediator.js
+// Handles all remediation actions for each alert type.
+// mask_column / encrypt_column: replaces sensitive cell values with ## based on value length.
+// For email-typed columns, uses a masked-but-valid email so Coda accepts it.
+
 const logger = require("../utils/logger");
 const alertStore = require("./alertStore");
-const { encryptValue, isEncrypted } = require("./encryptionService");
 
 /**
- * Execute a remediation action for a given alert
+ * Execute a remediation action for a given alert.
  */
 async function remediate(alertId, action, codaClient, performedBy = "user") {
     const alert = alertStore.getAlert(alertId);
@@ -30,8 +34,10 @@ async function remediate(alertId, action, codaClient, performedBy = "user") {
             case "delete_rows":
                 result = await remediateDeleteRows(alert, codaClient);
                 break;
+            // "encrypt_column" is the legacy action id from the frontend — treat as mask
             case "encrypt_column":
-                result = await remediateEncryptColumn(alert, codaClient);
+            case "mask_column":
+                result = await remediateMaskColumn(alert, codaClient);
                 break;
             case "dismiss":
                 result = { message: "Alert dismissed without action" };
@@ -127,91 +133,141 @@ async function remediateDeleteRows(alert, codaClient) {
     };
 }
 
-// Columns in Coda are typed. Email columns reject arbitrary strings.
-// Determine a safe masked value Coda will accept for each column type.
-function getMaskedValue(columnName) {
-    const col = columnName.toLowerCase();
-    if (col.includes("email")) {
-        // Coda email columns validate format — use a clearly fake but valid-format placeholder
-        return "redacted@redacted.com";
-    }
-    // For all other column types (text, number, etc.) ### is safe
-    return "###";
-}
-
-async function remediateEncryptColumn(alert, codaClient) {
+// ─── Mask sensitive column values ─────────────────────────────────────────────
+// Replaces each sensitive cell with # characters based on value length.
+// Email columns: keeps valid email format so Coda's typed column accepts the write.
+// All other columns (text, number, etc.): replaces with # * length.
+async function remediateMaskColumn(alert, codaClient) {
     const tableId = alert.meta?.tableId || alert.resourceId;
     const columnId = alert.meta?.columnId;
     const columnName = alert.meta?.columnName || "";
     const affectedRows = alert.meta?.affectedRows || [];
 
-    if (!tableId) throw new Error("Table ID not found in alert metadata");
-    if (!columnId) throw new Error(`Cannot encrypt: columnId missing from alert metadata for column "${columnName}"`);
-    if (affectedRows.length === 0) return { message: "No rows to encrypt" };
+    if (!tableId) throw new Error("tableId missing from alert metadata");
+    if (!columnId) throw new Error(`columnId missing for column "${columnName}"`);
+    if (affectedRows.length === 0) return { message: "No rows to mask" };
+
+    const isEmailColumn = columnName.toLowerCase().includes("email");
+
+    logger.info(
+        `Masking ${affectedRows.length} row(s) in column "${columnName}" ` +
+        `(id: ${columnId}, table: ${tableId}, isEmail: ${isEmailColumn})`
+    );
 
     const masked = [];
     const failed = [];
-
-    // What value to write into Coda for this column type
-    const codaDisplayValue = getMaskedValue(columnName);
-
-    logger.info(
-        `Masking column "${columnName}" (id: ${columnId}) in table ${tableId} ` +
-        `with "${codaDisplayValue}" for ${affectedRows.length} row(s)`
-    );
 
     for (const row of affectedRows) {
         try {
             const originalValue = String(row.value ?? "");
 
-            // Skip rows already masked or encrypted
-            if (originalValue === "###" || originalValue === "redacted@redacted.com" || isEncrypted(originalValue)) {
+            // Skip already-masked values to avoid double-masking
+            if (isAlreadyMasked(originalValue)) {
                 logger.debug(`Row ${row.rowId} already masked — skipping`);
                 masked.push(row.rowId);
                 continue;
             }
 
-            // FIX: Encrypt the original value and store it ONLY in the audit log.
-            // Do NOT write the AES ciphertext to Coda — Coda typed columns (email, etc.)
-            // will reject it and the cell will silently stay unchanged.
-            const encryptedForAudit = encryptValue(originalValue);
+            const maskedValue = buildMaskedValue(originalValue, isEmailColumn);
 
-            alertStore.addAuditLog({
-                alertId: alert.id,
-                action: "encrypt_column_value",
-                docId: alert.docId,
-                tableId,
-                columnId,
-                columnName,
-                rowId: row.rowId,
-                encryptedValue: encryptedForAudit, // recoverable if needed
-                note: "Original value encrypted and stored here. Coda cell replaced with masked placeholder.",
-            });
+            logger.debug(
+                `Masking row ${row.rowId}: "${originalValue.substring(0, 20)}" → "${maskedValue}"`
+            );
 
-            // Write the masked placeholder to Coda
             await codaClient.updateCell(
                 alert.docId,
                 tableId,
                 row.rowId,
                 columnId,
-                codaDisplayValue
+                maskedValue
             );
 
             masked.push(row.rowId);
-            logger.info(`✓ Masked row ${row.rowId} in column "${columnName}" → "${codaDisplayValue}"`);
+            logger.info(`✓ Masked row ${row.rowId} in "${columnName}" → "${maskedValue}"`);
         } catch (err) {
             failed.push(row.rowId);
-            logger.error(`✗ Failed to mask row ${row.rowId} in column "${columnName}": ${err.message}`);
+            logger.error(`✗ Failed masking row ${row.rowId} in "${columnName}": ${err.message}`);
         }
     }
 
-    const message =
-        `Masked ${masked.length} cell(s) in column "${columnName}" ` +
-        `(encrypted originals saved to audit log)` +
-        `${failed.length ? `. Failed: ${failed.length}` : ""}`;
+    return {
+        message:
+            `Masked ${masked.length} cell(s) in column "${columnName}"` +
+            `${failed.length ? `. Failed: ${failed.length}` : ""}`,
+    };
+}
 
-    logger.info(message);
-    return { message };
+/**
+ * Build a masked replacement Coda will accept for the column type.
+ *
+ * Email column:  "rocky@gmail.com"  →  "r####@#####l.com"   (valid email shape)
+ * Other column:  "5,456,465"        →  "#########"           (# per character)
+ */
+function buildMaskedValue(original, isEmailColumn) {
+    if (!original || original.length === 0) return "##";
+
+    if (isEmailColumn) {
+        return buildMaskedEmail(original);
+    }
+
+    // Replace every character with # so length is preserved visually
+    return "#".repeat(Math.max(2, original.length));
+}
+
+/**
+ * Mask an email keeping valid format for Coda's email typed column.
+ *
+ * "rocky@gmail.com"  →  "r####@#####l.com"
+ * "raj@gmail.com"    →  "r##@#####l.com"
+ *
+ * If value isn't shaped like an email, fall back to generic masked email.
+ */
+function buildMaskedEmail(original) {
+    const atIndex = original.indexOf("@");
+    if (atIndex < 1) {
+        // Not a real email — build a valid-format placeholder of same total length
+        const totalLen = Math.max(4, original.length);
+        const localLen = Math.floor(totalLen / 2);
+        return "#".repeat(localLen) + "@masked.invalid";
+    }
+
+    const localPart = original.slice(0, atIndex);   // before @
+    const domainPart = original.slice(atIndex + 1); // after @
+
+    // Local: keep first char, mask rest with #
+    const maskedLocal =
+        localPart.length <= 1
+            ? "#"
+            : localPart[0] + "#".repeat(localPart.length - 1);
+
+    // Domain: keep last char before TLD + the TLD, mask rest
+    const dotIndex = domainPart.lastIndexOf(".");
+    let maskedDomain;
+    if (dotIndex > 0) {
+        const domainName = domainPart.slice(0, dotIndex); // e.g. "gmail"
+        const tld = domainPart.slice(dotIndex);           // e.g. ".com"
+        maskedDomain =
+            domainName.length <= 1
+                ? "#" + tld
+                : "#".repeat(domainName.length - 1) + domainName.slice(-1) + tld;
+    } else {
+        // No dot in domain — mask everything and add .invalid so it's still valid
+        maskedDomain = "#".repeat(Math.max(2, domainPart.length)) + ".invalid";
+    }
+
+    return `${maskedLocal}@${maskedDomain}`;
+}
+
+/**
+ * Returns true if the value has already been masked by a previous remediation run.
+ */
+function isAlreadyMasked(value) {
+    if (typeof value !== "string") return false;
+    // Pure hash string (non-email columns)
+    if (/^#+$/.test(value)) return true;
+    // Masked email (local part is all hashes)
+    if (/^#+@/.test(value)) return true;
+    return false;
 }
 
 module.exports = { remediate };
