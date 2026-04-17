@@ -329,6 +329,18 @@ Tests are designed to run independently of the Coda API, using mock data so the 
 
 ---
 
+🔐 10. Security & Encryption
+
+To enhance data security, SecureCoda implements encryption for sensitive user information, including:
+
+🔑 What is Encrypted?
+User passwords
+Email addresses (optional based on config)
+🔒 Encryption Method
+Uses AES-256 encryption / hashing (based on your implementation)
+Encryption key stored securely in environment variables
+Sensitive fields are never stored in plain text
+
 ## 14. How AI Tools Were Used
 
 Claude (Anthropic) was used as a development assistant throughout this project in the following ways:
