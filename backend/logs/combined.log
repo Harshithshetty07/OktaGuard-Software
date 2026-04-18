@@ -8227,3 +8227,5 @@ TypeError: codaClient.listDocs is not a function
 [2026-04-18 13:43:08] WARN: Could not export page canvas-Z1ANmO50gu: Request failed with status code 404
 [2026-04-18 13:43:08] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/tables → 200
 [2026-04-18 13:43:08] INFO: === Scan complete. Open alerts: 2 ===
+[2026-04-18 13:43:13] DEBUG: → GET /api/stats
+[2026-04-18 13:43:26] DEBUG: → GET /api/stats
