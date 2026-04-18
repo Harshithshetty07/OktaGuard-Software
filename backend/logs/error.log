@@ -474,3 +474,14 @@ TypeError: codaClient.listDocs is not a function
 [2026-04-17 21:27:15] ERROR: Coda API error [404] /docs/B8OgGcXdzk/pages/canvas-51lnQjKXyv/export/4df13a61-bc3a-4f55-9401-af181bb4b8ca: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
 [2026-04-17 21:27:18] ERROR: Coda API error [404] /docs/B8OgGcXdzk/pages/canvas-8xyEifYcpq/export/1f77e0a7-f74c-45da-bcca-8ab0f4d6e908: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
 [2026-04-17 21:27:21] ERROR: Coda API error [404] /docs/B8OgGcXdzk/pages/canvas-PRkVwFXft4/export/d949b00a-4600-4091-89bf-3e0187139ae5: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-18 09:38:09] ERROR: Coda API error [404] /docs/B8OgGcXdzk/pages/canvas-PRkVwFXft4/export/56439655-b034-4eff-8508-52d580de4dbc: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-18 09:38:24] ERROR: Remediation failed for 342f8c22-0b07-4cf0-8d42-1efe00da3e92: columnId missing for column ""
+[2026-04-18 09:38:24] ERROR: Remediation error: columnId missing for column ""
+[2026-04-18 09:39:11] ERROR: Remediation failed for 48978fe0-135e-4f02-95e5-d27c793c15a9: columnId missing for column ""
+[2026-04-18 09:39:11] ERROR: Remediation error: columnId missing for column ""
+[2026-04-18 09:39:25] ERROR: Remediation failed for 48978fe0-135e-4f02-95e5-d27c793c15a9: columnId missing for column ""
+[2026-04-18 09:39:25] ERROR: Remediation error: columnId missing for column ""
+[2026-04-18 09:39:27] ERROR: Remediation failed for 48978fe0-135e-4f02-95e5-d27c793c15a9: columnId missing for column ""
+[2026-04-18 09:39:27] ERROR: Remediation error: columnId missing for column ""
+[2026-04-18 10:33:10] ERROR: Coda API error [404] /docs/B8OgGcXdzk/pages/canvas-8xyEifYcpq/export/5e73b217-4826-4da1-8eeb-180b4774a613: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-18 10:50:48] ERROR: Coda API error [undefined] /docs/bHwNuN0aSe/pages/canvas-SVYDTn8wkp/export: timeout of 30000ms exceeded — {}

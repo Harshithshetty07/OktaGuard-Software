@@ -1,14 +1,8 @@
 // src/services/remediator.js
-// Handles all remediation actions for each alert type.
-// mask_column / encrypt_column: replaces sensitive cell values with ## based on value length.
-// For email-typed columns, uses a masked-but-valid email so Coda accepts it.
 
 const logger = require("../utils/logger");
 const alertStore = require("./alertStore");
 
-/**
- * Execute a remediation action for a given alert.
- */
 async function remediate(alertId, action, codaClient, performedBy = "user") {
     const alert = alertStore.getAlert(alertId);
     if (!alert) throw new Error(`Alert ${alertId} not found`);
@@ -34,10 +28,9 @@ async function remediate(alertId, action, codaClient, performedBy = "user") {
             case "delete_rows":
                 result = await remediateDeleteRows(alert, codaClient);
                 break;
-            // "encrypt_column" is the legacy action id from the frontend — treat as mask
             case "encrypt_column":
             case "mask_column":
-                result = await remediateMaskColumn(alert, codaClient);
+                result = await remediateMaskAllColumns(alert, codaClient);
                 break;
             case "dismiss":
                 result = { message: "Alert dismissed without action" };
@@ -47,7 +40,6 @@ async function remediate(alertId, action, codaClient, performedBy = "user") {
         }
 
         alertStore.updateAlert(alertId, { status: "resolved", resolvedAction: action });
-
         alertStore.addAuditLog({
             alertId,
             action,
@@ -89,7 +81,6 @@ async function remediateUnpublishDoc(alert, codaClient) {
 async function remediateRemoveExternal(alert, codaClient) {
     const externalUsers = alert.meta?.externalUsers || [];
     if (externalUsers.length === 0) return { message: "No external users to remove" };
-
     const removed = [];
     const failed = [];
     for (const user of externalUsers) {
@@ -102,7 +93,8 @@ async function remediateRemoveExternal(alert, codaClient) {
         }
     }
     return {
-        message: `Removed ${removed.length} external user(s)${failed.length ? `. Failed: ${failed.join(", ")}` : ""}`,
+        message: `Removed ${removed.length} external user(s)${failed.length ? `. Failed: ${failed.join(", ")}` : ""
+            }`,
     };
 }
 
@@ -114,144 +106,247 @@ async function remediateDeleteTable(alert, codaClient) {
 
 async function remediateDeleteRows(alert, codaClient) {
     const tableId = alert.meta?.tableId || alert.resourceId;
-    const affectedRows = alert.meta?.affectedRows || [];
-    if (affectedRows.length === 0) return { message: "No rows to delete" };
-
+    const sensitiveColumns = buildColumnList(alert);
+    const allRowIds = [
+        ...new Set(
+            sensitiveColumns.flatMap((col) => col.affectedRows.map((r) => r.rowId))
+        ),
+    ];
+    if (allRowIds.length === 0) return { message: "No rows to delete" };
     const deleted = [];
     const failed = [];
-    for (const row of affectedRows) {
+    for (const rowId of allRowIds) {
         try {
-            await codaClient.deleteRow(alert.docId, tableId, row.rowId);
-            deleted.push(row.rowId);
+            await codaClient.deleteRow(alert.docId, tableId, rowId);
+            deleted.push(rowId);
         } catch (err) {
-            failed.push(row.rowId);
-            logger.warn(`Could not delete row ${row.rowId}: ${err.message}`);
+            failed.push(rowId);
+            logger.warn(`Could not delete row ${rowId}: ${err.message}`);
         }
     }
     return {
-        message: `Deleted ${deleted.length} row(s)${failed.length ? `. Failed: ${failed.length}` : ""}`,
+        message: `Deleted ${deleted.length} row(s)${failed.length ? `. Failed: ${failed.length}` : ""
+            }`,
     };
 }
 
-// ─── Mask sensitive column values ─────────────────────────────────────────────
-// Replaces each sensitive cell with # characters based on value length.
-// Email columns: keeps valid email format so Coda's typed column accepts the write.
-// All other columns (text, number, etc.): replaces with # * length.
-async function remediateMaskColumn(alert, codaClient) {
+// ─── Mask ALL sensitive columns ───────────────────────────────────────────────
+//
+// For number columns Coda rejects plain strings like "***".
+// Fix: call convertColumnToText() first to change the column type to Text,
+// then write the "*" mask string normally.
+//
+async function remediateMaskAllColumns(alert, codaClient) {
     const tableId = alert.meta?.tableId || alert.resourceId;
-    const columnId = alert.meta?.columnId;
-    const columnName = alert.meta?.columnName || "";
-    const affectedRows = alert.meta?.affectedRows || [];
-
     if (!tableId) throw new Error("tableId missing from alert metadata");
-    if (!columnId) throw new Error(`columnId missing for column "${columnName}"`);
-    if (affectedRows.length === 0) return { message: "No rows to mask" };
 
-    const isEmailColumn = columnName.toLowerCase().includes("email");
+    const sensitiveColumns = buildColumnList(alert);
+    if (sensitiveColumns.length === 0) {
+        return { message: "No sensitive columns found in alert metadata" };
+    }
 
     logger.info(
-        `Masking ${affectedRows.length} row(s) in column "${columnName}" ` +
-        `(id: ${columnId}, table: ${tableId}, isEmail: ${isEmailColumn})`
+        `Masking ${sensitiveColumns.length} column(s) in table "${tableId}" ` +
+        `of doc "${alert.docId}": ${sensitiveColumns.map((c) => c.columnName).join(", ")}`
     );
 
-    const masked = [];
-    const failed = [];
-
-    for (const row of affectedRows) {
-        try {
-            const originalValue = String(row.value ?? "");
-
-            // Skip already-masked values to avoid double-masking
-            if (isAlreadyMasked(originalValue)) {
-                logger.debug(`Row ${row.rowId} already masked — skipping`);
-                masked.push(row.rowId);
-                continue;
-            }
-
-            const maskedValue = buildMaskedValue(originalValue, isEmailColumn);
-
-            logger.debug(
-                `Masking row ${row.rowId}: "${originalValue.substring(0, 20)}" → "${maskedValue}"`
-            );
-
-            await codaClient.updateCell(
-                alert.docId,
-                tableId,
-                row.rowId,
-                columnId,
-                maskedValue
-            );
-
-            masked.push(row.rowId);
-            logger.info(`✓ Masked row ${row.rowId} in "${columnName}" → "${maskedValue}"`);
-        } catch (err) {
-            failed.push(row.rowId);
-            logger.error(`✗ Failed masking row ${row.rowId} in "${columnName}": ${err.message}`);
+    // Fetch real Coda column metadata → format.type per column
+    const columnFormatById = {};
+    try {
+        const allColMeta = await codaClient.listColumns(alert.docId, tableId);
+        for (const col of allColMeta) {
+            const fmt =
+                (typeof col.format === "object" ? col.format?.type : col.format) || "text";
+            columnFormatById[col.id] = fmt.toLowerCase();
+            logger.debug(`Column meta: "${col.name}" (${col.id}) format="${fmt}"`);
         }
+    } catch (err) {
+        logger.warn(
+            `Could not fetch column metadata: ${err.message} — using name-based type detection`
+        );
     }
 
-    return {
-        message:
-            `Masked ${masked.length} cell(s) in column "${columnName}"` +
-            `${failed.length ? `. Failed: ${failed.length}` : ""}`,
-    };
+    let totalMasked = 0;
+    let totalFailed = 0;
+    const columnResults = [];
+
+    for (const col of sensitiveColumns) {
+        const { columnId, columnName, affectedRows = [] } = col;
+
+        if (!columnId) {
+            logger.warn(`Skipping column "${columnName}" — columnId missing`);
+            continue;
+        }
+        if (affectedRows.length === 0) {
+            logger.debug(`Column "${columnName}" has no affected rows — skipping`);
+            continue;
+        }
+
+        const codaFormat = columnFormatById[columnId] || "";
+        const colType = detectColumnType(columnName, codaFormat);
+
+        logger.info(
+            `  Column "${columnName}" (${columnId}) — ` +
+            `${affectedRows.length} row(s), codaFormat="${codaFormat}", resolvedType="${colType}"`
+        );
+
+        // ── KEY FIX ──────────────────────────────────────────────────────────────
+        // Number columns in Coda reject string values like "***".
+        // We must convert the column to Text type first so Coda accepts the string.
+        if (colType === "number") {
+            try {
+                logger.info(`  Converting column "${columnName}" from number → text before masking`);
+                await codaClient.convertColumnToText(alert.docId, tableId, columnId);
+                // Small delay to let Coda process the schema change before writing cells
+                await new Promise((r) => setTimeout(r, 1500));
+                logger.info(`  ✓ Column "${columnName}" converted to text`);
+            } catch (err) {
+                logger.warn(
+                    `  Could not convert column "${columnName}" to text: ${err.message} — will try writing string anyway`
+                );
+            }
+        }
+        // ─────────────────────────────────────────────────────────────────────────
+
+        const masked = [];
+        const failed = [];
+
+        for (const row of affectedRows) {
+            try {
+                const originalValue = String(row.value ?? "");
+
+                if (isAlreadyMasked(originalValue)) {
+                    logger.debug(`    Row ${row.rowId} already masked — skipping`);
+                    masked.push(row.rowId);
+                    continue;
+                }
+
+                // Build "***" mask based on digit count for numbers, char count for text
+                const maskedValue = buildMaskedValue(originalValue, colType);
+
+                logger.debug(
+                    `    Row ${row.rowId}: "${originalValue.slice(0, 30)}" → "${maskedValue}"`
+                );
+
+                await codaClient.updateCell(
+                    alert.docId,
+                    tableId,
+                    row.rowId,
+                    columnId,
+                    maskedValue
+                );
+
+                masked.push(row.rowId);
+                logger.info(
+                    `    ✓ Masked row ${row.rowId} col "${columnName}" → "${maskedValue}"`
+                );
+            } catch (err) {
+                failed.push(row.rowId);
+                logger.error(
+                    `    ✗ Failed row ${row.rowId} col "${columnName}": ${err.message}`
+                );
+            }
+        }
+
+        totalMasked += masked.length;
+        totalFailed += failed.length;
+        columnResults.push(
+            `"${columnName}" (${colType}): ${masked.length} masked${failed.length ? `, ${failed.length} failed` : ""
+            }`
+        );
+    }
+
+    const message =
+        `Masked ${totalMasked} cell(s) across ${sensitiveColumns.length} column(s). ` +
+        `${totalFailed > 0 ? `Failed: ${totalFailed}. ` : ""}` +
+        `Details: ${columnResults.join(" | ")}`;
+
+    logger.info(message);
+    return { message };
 }
 
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
 /**
- * Build a masked replacement Coda will accept for the column type.
- *
- * Email column:  "rocky@gmail.com"  →  "r####@#####l.com"   (valid email shape)
- * Other column:  "5,456,465"        →  "#########"           (# per character)
+ * Detect column type from real Coda format string + column name heuristics.
+ * Returns: "email" | "number" | "text"
  */
-function buildMaskedValue(original, isEmailColumn) {
-    if (!original || original.length === 0) return "##";
+function detectColumnType(columnName, codaFormat) {
+    const fmt = (codaFormat || "").toLowerCase();
+    const name = (columnName || "").toLowerCase();
 
-    if (isEmailColumn) {
-        return buildMaskedEmail(original);
-    }
+    if (fmt === "email") return "email";
+    if (["number", "numeric", "currency", "percent", "slider"].includes(fmt)) return "number";
 
-    // Replace every character with # so length is preserved visually
-    return "#".repeat(Math.max(2, original.length));
+    if (name.includes("email") || name.includes("mail")) return "email";
+    if (
+        name.includes("password") || name.includes("passwd") || name.includes("pwd") ||
+        name.includes("phone") || name.includes("mobile") || name.includes("ssn") ||
+        name.includes("zip") || name.includes("pin") || name.includes("card") ||
+        name.includes("account") || name.includes("amount") || name.includes("salary") ||
+        name.includes("credit") || name.includes("debit") || name.includes("number")
+    ) return "number";
+
+    return "text";
 }
 
 /**
- * Mask an email keeping valid format for Coda's email typed column.
+ * Build masked value — always returns a string of * or # characters.
  *
- * "rocky@gmail.com"  →  "r####@#####l.com"
- * "raj@gmail.com"    →  "r##@#####l.com"
+ * email  → "r####@#####l.com"   (valid email shape — working, unchanged)
+ * number → "*" × digit count    e.g. "5,656,235" (7 digits) → "*******"
+ * text   → "*" × char length    e.g. "hello" → "*****"
  *
- * If value isn't shaped like an email, fall back to generic masked email.
+ * After convertColumnToText() the column accepts plain strings,
+ * so we can safely write "***" for number columns too.
+ */
+function buildMaskedValue(original, colType) {
+    if (colType === "email") return buildMaskedEmail(original);
+
+    if (!original || original.length === 0) return "**";
+
+    if (colType === "number") {
+        // Count only digit characters so "5,656,235" → 7 digits → "*******"
+        const digitCount = (original.match(/\d/g) || []).length;
+        const starCount = digitCount > 0 ? digitCount : original.length;
+        return "*".repeat(starCount);
+    }
+
+    // text
+    return "*".repeat(original.length);
+}
+
+/**
+ * Mask email keeping valid format — DO NOT CHANGE, working correctly.
+ *
+ * "manu@gmail.com"   → "m###@#####l.com"
+ * "rocky@hotmail.com"→ "r####@######l.com"
  */
 function buildMaskedEmail(original) {
     const atIndex = original.indexOf("@");
     if (atIndex < 1) {
-        // Not a real email — build a valid-format placeholder of same total length
-        const totalLen = Math.max(4, original.length);
-        const localLen = Math.floor(totalLen / 2);
-        return "#".repeat(localLen) + "@masked.invalid";
+        const len = Math.max(4, original.length);
+        return "#".repeat(Math.floor(len / 2)) + "@masked.invalid";
     }
 
-    const localPart = original.slice(0, atIndex);   // before @
-    const domainPart = original.slice(atIndex + 1); // after @
+    const localPart = original.slice(0, atIndex);
+    const domainPart = original.slice(atIndex + 1);
 
-    // Local: keep first char, mask rest with #
     const maskedLocal =
         localPart.length <= 1
             ? "#"
             : localPart[0] + "#".repeat(localPart.length - 1);
 
-    // Domain: keep last char before TLD + the TLD, mask rest
     const dotIndex = domainPart.lastIndexOf(".");
     let maskedDomain;
     if (dotIndex > 0) {
-        const domainName = domainPart.slice(0, dotIndex); // e.g. "gmail"
-        const tld = domainPart.slice(dotIndex);           // e.g. ".com"
+        const domainName = domainPart.slice(0, dotIndex);
+        const tld = domainPart.slice(dotIndex);
         maskedDomain =
             domainName.length <= 1
                 ? "#" + tld
                 : "#".repeat(domainName.length - 1) + domainName.slice(-1) + tld;
     } else {
-        // No dot in domain — mask everything and add .invalid so it's still valid
         maskedDomain = "#".repeat(Math.max(2, domainPart.length)) + ".invalid";
     }
 
@@ -259,15 +354,32 @@ function buildMaskedEmail(original) {
 }
 
 /**
- * Returns true if the value has already been masked by a previous remediation run.
+ * Returns true if value was already masked by a previous remediation run.
  */
 function isAlreadyMasked(value) {
     if (typeof value !== "string") return false;
-    // Pure hash string (non-email columns)
-    if (/^#+$/.test(value)) return true;
-    // Masked email (local part is all hashes)
-    if (/^#+@/.test(value)) return true;
+    if (/^\*+$/.test(value)) return true;                           // all stars
+    if (/^#+$/.test(value)) return true;                            // all hashes
+    if (/^[^@]+@[^@]+$/.test(value) && /#+/.test(value.split("@")[0])) return true; // masked email
     return false;
+}
+
+/**
+ * Build unified column list from alert meta (supports new + legacy formats).
+ */
+function buildColumnList(alert) {
+    const meta = alert.meta || {};
+    if (Array.isArray(meta.sensitiveColumns) && meta.sensitiveColumns.length > 0) {
+        return meta.sensitiveColumns;
+    }
+    if (meta.columnId) {
+        return [{
+            columnId: meta.columnId,
+            columnName: meta.columnName || "unknown",
+            affectedRows: meta.affectedRows || [],
+        }];
+    }
+    return [];
 }
 
 module.exports = { remediate };
