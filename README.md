@@ -104,9 +104,6 @@ securecoda/
 │   ├── tailwind.config.js
 │   └── package.json
 │
-├── docker-compose.yml
-├── backend/Dockerfile
-├── frontend/Dockerfile
 └── README.md
 ```
 
@@ -152,7 +149,7 @@ REACT_APP_API_URL=http://localhost:4000
 ### Step 1 — Clone the repository
 
 ```bash
-git clone https://github.com/Harshithshetty07/OktaGuard-Software.git
+git clone https://github.com/Harshithshetty07/SecureCoda-Software.git
 
 ```
 
