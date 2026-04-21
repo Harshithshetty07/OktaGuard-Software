@@ -9013,3 +9013,90 @@ TypeError: codaClient.listDocs is not a function
 [2026-04-18 17:05:38] DEBUG: → GET /api/alerts
 [2026-04-18 17:05:38] DEBUG: → GET /api/stats
 [2026-04-18 17:05:49] DEBUG: → GET /api/stats
+[2026-04-21 13:44:48] INFO: SecureCoda backend running on http://localhost:4000
+[2026-04-21 13:44:48] INFO: Environment: development
+[2026-04-21 13:44:48] INFO: Scheduler: scanning every 60 minute(s) [cron: 0 */1 * * *]
+[2026-04-21 13:44:51] INFO: Scheduler: running initial scan on startup
+[2026-04-21 13:44:51] INFO: === Starting full security scan ===
+[2026-04-21 13:44:54] DEBUG: → GET /api/stats
+[2026-04-21 13:44:55] DEBUG: Coda API [GET] /docs → 200
+[2026-04-21 13:44:55] INFO: Found 5 documents to scan
+[2026-04-21 13:44:55] DEBUG: Scanning doc: Coda test (bHwNuN0aSe)
+[2026-04-21 13:44:55] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/acl/permissions → 200
+[2026-04-21 13:44:57] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/pages → 200
+[2026-04-21 13:44:58] DEBUG: Coda API [POST] /docs/bHwNuN0aSe/pages/canvas-SVYDTn8wkp/export → 202
+[2026-04-21 13:45:00] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/tables → 200
+[2026-04-21 13:45:00] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/tables/grid-Y1iBtD_rkw/rows → 200
+[2026-04-21 13:45:00] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/tables/grid-Y1iBtD_rkw/columns → 200
+[2026-04-21 13:45:01] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/pages/canvas-SVYDTn8wkp/export/9b55dfb9-1c92-4526-8610-7f3288968dba → 200
+[2026-04-21 13:45:03] DEBUG: → GET /api/alerts
+[2026-04-21 13:45:03] DEBUG: → GET /api/stats
+[2026-04-21 13:45:03] DEBUG: → GET /api/alerts
+[2026-04-21 13:45:03] DEBUG: → GET /api/stats
+[2026-04-21 13:45:05] DEBUG: → GET /api/alerts
+[2026-04-21 13:45:06] DEBUG: → POST /api/scan
+[2026-04-21 13:45:10] INFO: Alert: sensitive page "Coda test" in "Coda test"
+[2026-04-21 13:45:10] DEBUG: Scanning doc: 8 Test (wCF1Ko55C8)
+[2026-04-21 13:45:11] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/acl/permissions → 200
+[2026-04-21 13:45:11] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/tables → 200
+[2026-04-21 13:45:12] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/tables/grid-tlt2CvQ8Ao/rows → 200
+[2026-04-21 13:45:13] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/pages → 200
+[2026-04-21 13:45:13] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/tables/grid-tlt2CvQ8Ao/columns → 200
+[2026-04-21 13:45:14] DEBUG: → GET /api/stats
+[2026-04-21 13:45:15] DEBUG: Coda API [POST] /docs/wCF1Ko55C8/pages/canvas-43tDgwRMcX/export → 202
+[2026-04-21 13:45:20] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/pages/canvas-43tDgwRMcX/export/70465913-ad6d-4e70-acc8-8a11f1e5652b → 200
+[2026-04-21 13:45:23] DEBUG: → GET /api/stats
+[2026-04-21 13:45:26] INFO: Alert: sensitive page "8 Test" in "8 Test"
+[2026-04-21 13:45:26] DEBUG: Scanning doc: Untitled doc (Lkrk2MCbQf)
+[2026-04-21 13:45:27] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/acl/permissions → 200
+[2026-04-21 13:45:27] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/pages → 200
+[2026-04-21 13:45:27] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/tables → 200
+[2026-04-21 13:45:28] DEBUG: Coda API [POST] /docs/Lkrk2MCbQf/pages/canvas-rUv9TTlInM/export → 202
+[2026-04-21 13:45:30] DEBUG: → GET /api/alerts
+[2026-04-21 13:45:31] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/pages/canvas-rUv9TTlInM/export/e9f00c3c-4be0-4185-9b2e-e98507e3d0b8 → 200
+[2026-04-21 13:45:31] DEBUG: Scanning doc: Harshith's Coda Playground (B8OgGcXdzk)
+[2026-04-21 13:45:31] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/acl/permissions → 200
+[2026-04-21 13:45:31] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/pages → 200
+[2026-04-21 13:45:32] DEBUG: Coda API [POST] /docs/B8OgGcXdzk/pages/canvas-51lnQjKXyv/export → 202
+[2026-04-21 13:45:32] DEBUG: → GET /api/alerts
+[2026-04-21 13:45:32] DEBUG: → GET /api/stats
+[2026-04-21 13:45:34] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/pages/canvas-51lnQjKXyv/export/93797fc6-f93b-4c85-8d61-442da024d33f → 200
+[2026-04-21 13:45:35] DEBUG: Coda API [POST] /docs/B8OgGcXdzk/pages/canvas-8xyEifYcpq/export → 202
+[2026-04-21 13:45:38] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/pages/canvas-8xyEifYcpq/export/45545ada-ddc5-49e2-99d7-8f05c995e6e4 → 200
+[2026-04-21 13:45:39] DEBUG: Coda API [POST] /docs/B8OgGcXdzk/pages/canvas-PRkVwFXft4/export → 202
+[2026-04-21 13:45:42] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/pages/canvas-PRkVwFXft4/export/b212390c-6fb8-4b6f-8242-afd7df7fd489 → 200
+[2026-04-21 13:45:43] DEBUG: → GET /api/stats
+[2026-04-21 13:45:53] DEBUG: → GET /api/stats
+[2026-04-21 13:45:55] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/tables → 200
+[2026-04-21 13:45:55] DEBUG: Scanning doc: Untitled doc (hSGGE1Gocp)
+[2026-04-21 13:45:55] DEBUG: → GET /api/stats
+[2026-04-21 13:45:55] DEBUG: → GET /api/alerts
+[2026-04-21 13:45:55] DEBUG: → GET /api/stats
+[2026-04-21 13:45:55] DEBUG: → GET /api/alerts
+[2026-04-21 13:45:55] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/acl/permissions → 200
+[2026-04-21 13:45:57] DEBUG: → GET /api/alerts
+[2026-04-21 13:45:59] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/pages → 200
+[2026-04-21 13:45:59] DEBUG: Coda API [POST] /docs/hSGGE1Gocp/pages/canvas-Z1ANmO50gu/export → 202
+[2026-04-21 13:46:00] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/tables → 200
+[2026-04-21 13:46:01] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/pages/canvas-Z1ANmO50gu/export/2888f6b3-d61d-4542-8de4-fba718d6344b → 200
+[2026-04-21 13:46:02] DEBUG: → POST /api/alerts/b2e4f1bc-8a69-4b06-b6af-12c2e0d37076/remediate
+[2026-04-21 13:46:02] INFO: Remediating alert b2e4f1bc-8a69-4b06-b6af-12c2e0d37076 with action "encrypt_column" by user
+[2026-04-21 13:46:02] INFO: Remediation complete: encrypt_column for alert b2e4f1bc-8a69-4b06-b6af-12c2e0d37076
+[2026-04-21 13:46:02] DEBUG: → GET /api/alerts
+[2026-04-21 13:46:05] DEBUG: → GET /api/stats
+[2026-04-21 13:46:07] INFO: === Scan complete. Open alerts: 1 ===
+[2026-04-21 13:46:08] DEBUG: → GET /api/alerts
+[2026-04-21 13:46:09] DEBUG: → GET /api/alerts
+[2026-04-21 13:46:09] DEBUG: → GET /api/stats
+[2026-04-21 13:46:09] DEBUG: → GET /api/alerts
+[2026-04-21 13:46:09] DEBUG: → GET /api/stats
+[2026-04-21 13:46:19] DEBUG: → GET /api/stats
+[2026-04-21 13:46:29] DEBUG: → GET /api/stats
+[2026-04-21 13:46:39] DEBUG: → GET /api/alerts
+[2026-04-21 13:46:39] DEBUG: → GET /api/stats
+[2026-04-21 13:46:50] DEBUG: → GET /api/stats
+[2026-04-21 13:46:59] DEBUG: → GET /api/stats
+[2026-04-21 13:47:09] DEBUG: → GET /api/alerts
+[2026-04-21 13:47:09] DEBUG: → GET /api/stats
+[2026-04-21 13:47:19] DEBUG: → GET /api/stats
+[2026-04-21 13:47:39] DEBUG: → GET /api/alerts
