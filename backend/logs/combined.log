@@ -9100,3 +9100,436 @@ TypeError: codaClient.listDocs is not a function
 [2026-04-21 13:47:09] DEBUG: → GET /api/stats
 [2026-04-21 13:47:19] DEBUG: → GET /api/stats
 [2026-04-21 13:47:39] DEBUG: → GET /api/alerts
+[2026-04-24 11:51:37] INFO: SecureCoda backend running on http://localhost:4000
+[2026-04-24 11:51:37] INFO: Environment: development
+[2026-04-24 11:51:37] INFO: Scheduler: scanning every 60 minute(s) [cron: 0 */1 * * *]
+[2026-04-24 11:51:39] INFO: Scheduler: running initial scan on startup
+[2026-04-24 11:51:39] INFO: === Starting full security scan ===
+[2026-04-24 11:51:42] DEBUG: Coda API [GET] /docs → 200
+[2026-04-24 11:51:42] INFO: Found 5 documents to scan
+[2026-04-24 11:51:42] DEBUG: Scanning doc: Coda test (bHwNuN0aSe)
+[2026-04-24 11:51:43] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/acl/permissions → 200
+[2026-04-24 11:51:43] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/pages → 200
+[2026-04-24 11:51:43] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/tables → 200
+[2026-04-24 11:51:43] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/tables/grid-Y1iBtD_rkw/columns → 200
+[2026-04-24 11:51:44] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/tables/grid-Y1iBtD_rkw/rows → 200
+[2026-04-24 11:51:44] DEBUG: Coda API [POST] /docs/bHwNuN0aSe/pages/canvas-SVYDTn8wkp/export → 202
+[2026-04-24 11:51:46] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/pages/canvas-SVYDTn8wkp/export/5e28e5e5-8868-4a29-8d47-01d3b4bb9ce8 → 200
+[2026-04-24 11:51:53] INFO: Alert: sensitive page "Coda test" in "Coda test"
+[2026-04-24 11:51:53] DEBUG: Scanning doc: 8 Test (wCF1Ko55C8)
+[2026-04-24 11:51:54] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/acl/permissions → 200
+[2026-04-24 11:51:54] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/pages → 200
+[2026-04-24 11:51:55] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/tables → 200
+[2026-04-24 11:51:55] DEBUG: Coda API [POST] /docs/wCF1Ko55C8/pages/canvas-43tDgwRMcX/export → 202
+[2026-04-24 11:51:55] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/tables/grid-tlt2CvQ8Ao/rows → 200
+[2026-04-24 11:51:55] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/tables/grid-tlt2CvQ8Ao/columns → 200
+[2026-04-24 11:51:58] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/pages/canvas-43tDgwRMcX/export/277eec48-2b0a-48fd-8468-1b9690813bfc → 200
+[2026-04-24 11:51:58] INFO: Alert: sensitive page "8 Test" in "8 Test"
+[2026-04-24 11:51:58] DEBUG: Scanning doc: Untitled doc (Lkrk2MCbQf)
+[2026-04-24 11:51:58] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/acl/permissions → 200
+[2026-04-24 11:51:58] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/tables → 200
+[2026-04-24 11:51:58] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/pages → 200
+[2026-04-24 11:52:00] DEBUG: Coda API [POST] /docs/Lkrk2MCbQf/pages/canvas-rUv9TTlInM/export → 202
+[2026-04-24 11:52:02] ERROR: Coda API error [404] /docs/Lkrk2MCbQf/pages/canvas-rUv9TTlInM/export/2383c2e2-2b12-4083-a9d5-6644a6a845d4: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-24 11:52:02] WARN: Could not export page canvas-rUv9TTlInM: Request failed with status code 404
+[2026-04-24 11:52:02] DEBUG: Scanning doc: Harshith's Coda Playground (B8OgGcXdzk)
+[2026-04-24 11:52:03] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/acl/permissions → 200
+[2026-04-24 11:52:03] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/tables → 200
+[2026-04-24 11:52:03] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/pages → 200
+[2026-04-24 11:52:04] DEBUG: Coda API [POST] /docs/B8OgGcXdzk/pages/canvas-51lnQjKXyv/export → 202
+[2026-04-24 11:52:06] ERROR: Coda API error [404] /docs/B8OgGcXdzk/pages/canvas-51lnQjKXyv/export/a26c5cbd-db91-4d9c-8658-0e2211147cec: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-24 11:52:06] WARN: Could not export page canvas-51lnQjKXyv: Request failed with status code 404
+[2026-04-24 11:52:06] DEBUG: Coda API [POST] /docs/B8OgGcXdzk/pages/canvas-8xyEifYcpq/export → 202
+[2026-04-24 11:52:09] ERROR: Coda API error [404] /docs/B8OgGcXdzk/pages/canvas-8xyEifYcpq/export/c9bb0289-01e1-4fc7-957e-292601acbb31: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-24 11:52:09] WARN: Could not export page canvas-8xyEifYcpq: Request failed with status code 404
+[2026-04-24 11:52:10] DEBUG: Coda API [POST] /docs/B8OgGcXdzk/pages/canvas-PRkVwFXft4/export → 202
+[2026-04-24 11:52:12] ERROR: Coda API error [404] /docs/B8OgGcXdzk/pages/canvas-PRkVwFXft4/export/e4a94498-62d3-40da-8b3c-567ffba38670: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-24 11:52:12] WARN: Could not export page canvas-PRkVwFXft4: Request failed with status code 404
+[2026-04-24 11:52:12] DEBUG: Scanning doc: Untitled doc (hSGGE1Gocp)
+[2026-04-24 11:52:12] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/acl/permissions → 200
+[2026-04-24 11:52:13] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/pages → 200
+[2026-04-24 11:52:13] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/tables → 200
+[2026-04-24 11:52:13] DEBUG: Coda API [POST] /docs/hSGGE1Gocp/pages/canvas-Z1ANmO50gu/export → 202
+[2026-04-24 11:52:18] ERROR: Coda API error [404] /docs/hSGGE1Gocp/pages/canvas-Z1ANmO50gu/export/7f224d66-d863-4391-8a2f-9b922aa26e2d: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-24 11:52:18] WARN: Could not export page canvas-Z1ANmO50gu: Request failed with status code 404
+[2026-04-24 11:52:18] INFO: === Scan complete. Open alerts: 2 ===
+[2026-04-24 11:52:38] DEBUG: → GET /api/alerts
+[2026-04-24 11:52:38] DEBUG: → GET /api/stats
+[2026-04-24 11:52:38] DEBUG: → GET /api/alerts
+[2026-04-24 11:52:38] DEBUG: → GET /api/stats
+[2026-04-24 11:52:48] DEBUG: → GET /api/stats
+[2026-04-24 11:52:58] DEBUG: → GET /api/stats
+[2026-04-24 11:53:08] DEBUG: → GET /api/alerts
+[2026-04-24 11:53:08] DEBUG: → GET /api/stats
+[2026-04-24 11:53:18] DEBUG: → GET /api/stats
+[2026-04-24 11:53:28] DEBUG: → GET /api/stats
+[2026-04-24 11:53:38] DEBUG: → GET /api/alerts
+[2026-04-24 11:53:38] DEBUG: → GET /api/stats
+[2026-04-24 11:53:48] DEBUG: → GET /api/stats
+[2026-04-24 11:53:58] DEBUG: → GET /api/stats
+[2026-04-24 11:54:08] DEBUG: → GET /api/alerts
+[2026-04-24 11:54:08] DEBUG: → GET /api/stats
+[2026-04-24 11:54:19] DEBUG: → GET /api/stats
+[2026-04-24 11:54:28] DEBUG: → GET /api/stats
+[2026-04-24 11:54:38] DEBUG: → GET /api/alerts
+[2026-04-24 11:54:38] DEBUG: → GET /api/stats
+[2026-04-24 11:54:48] DEBUG: → GET /api/stats
+[2026-04-24 11:54:58] DEBUG: → GET /api/stats
+[2026-04-24 11:55:08] DEBUG: → GET /api/alerts
+[2026-04-24 11:55:08] DEBUG: → GET /api/stats
+[2026-04-24 11:55:18] DEBUG: → GET /api/stats
+[2026-04-24 11:55:28] DEBUG: → GET /api/stats
+[2026-04-24 11:55:38] DEBUG: → GET /api/alerts
+[2026-04-24 11:55:38] DEBUG: → GET /api/stats
+[2026-04-24 11:55:48] DEBUG: → GET /api/stats
+[2026-04-24 11:55:58] DEBUG: → GET /api/stats
+[2026-04-24 11:56:08] DEBUG: → GET /api/alerts
+[2026-04-24 11:56:08] DEBUG: → GET /api/stats
+[2026-04-24 11:56:18] DEBUG: → GET /api/stats
+[2026-04-24 11:56:28] DEBUG: → GET /api/stats
+[2026-04-24 11:56:38] DEBUG: → GET /api/alerts
+[2026-04-24 11:56:38] DEBUG: → GET /api/stats
+[2026-04-24 11:56:48] DEBUG: → GET /api/stats
+[2026-04-24 11:56:58] DEBUG: → GET /api/stats
+[2026-04-24 11:57:08] DEBUG: → GET /api/alerts
+[2026-04-24 11:57:08] DEBUG: → GET /api/stats
+[2026-04-24 11:57:18] DEBUG: → GET /api/stats
+[2026-04-24 11:57:28] DEBUG: → GET /api/stats
+[2026-04-24 11:57:38] DEBUG: → GET /api/alerts
+[2026-04-24 11:57:38] DEBUG: → GET /api/stats
+[2026-04-24 11:57:48] DEBUG: → GET /api/stats
+[2026-04-24 11:58:39] DEBUG: → GET /api/stats
+[2026-04-24 11:58:39] DEBUG: → GET /api/alerts
+[2026-04-24 11:59:39] DEBUG: → GET /api/stats
+[2026-04-24 11:59:39] DEBUG: → GET /api/alerts
+[2026-04-24 12:00:00] INFO: Scheduler: triggering scheduled scan
+[2026-04-24 12:00:00] INFO: === Starting full security scan ===
+[2026-04-24 12:00:03] DEBUG: Coda API [GET] /docs → 200
+[2026-04-24 12:00:03] INFO: Found 5 documents to scan
+[2026-04-24 12:00:03] DEBUG: Scanning doc: Coda test (bHwNuN0aSe)
+[2026-04-24 12:00:04] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/acl/permissions → 200
+[2026-04-24 12:00:04] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/pages → 200
+[2026-04-24 12:00:04] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/tables → 200
+[2026-04-24 12:00:04] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/tables/grid-Y1iBtD_rkw/columns → 200
+[2026-04-24 12:00:04] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/tables/grid-Y1iBtD_rkw/rows → 200
+[2026-04-24 12:00:04] DEBUG: Coda API [POST] /docs/bHwNuN0aSe/pages/canvas-SVYDTn8wkp/export → 202
+[2026-04-24 12:00:07] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/pages/canvas-SVYDTn8wkp/export/9cc8182a-eac3-4b89-9289-d4facf67261a → 200
+[2026-04-24 12:00:16] INFO: Alert: sensitive page "Coda test" in "Coda test"
+[2026-04-24 12:00:16] DEBUG: Scanning doc: 8 Test (wCF1Ko55C8)
+[2026-04-24 12:00:16] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/acl/permissions → 200
+[2026-04-24 12:00:16] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/pages → 200
+[2026-04-24 12:00:17] DEBUG: Coda API [POST] /docs/wCF1Ko55C8/pages/canvas-43tDgwRMcX/export → 202
+[2026-04-24 12:00:17] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/tables → 200
+[2026-04-24 12:00:18] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/tables/grid-tlt2CvQ8Ao/columns → 200
+[2026-04-24 12:00:18] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/tables/grid-tlt2CvQ8Ao/rows → 200
+[2026-04-24 12:00:19] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/pages/canvas-43tDgwRMcX/export/42f4ed6c-3a92-49d9-8a99-b7adb4376271 → 200
+[2026-04-24 12:00:20] INFO: Alert: sensitive page "8 Test" in "8 Test"
+[2026-04-24 12:00:20] DEBUG: Scanning doc: Untitled doc (Lkrk2MCbQf)
+[2026-04-24 12:00:20] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/acl/permissions → 200
+[2026-04-24 12:00:20] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/pages → 200
+[2026-04-24 12:00:20] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/tables → 200
+[2026-04-24 12:00:21] DEBUG: Coda API [POST] /docs/Lkrk2MCbQf/pages/canvas-rUv9TTlInM/export → 202
+[2026-04-24 12:00:23] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/pages/canvas-rUv9TTlInM/export/c508a1b8-ff8e-48f2-9ce0-63528f8333c7 → 200
+[2026-04-24 12:00:23] DEBUG: Scanning doc: Harshith's Coda Playground (B8OgGcXdzk)
+[2026-04-24 12:00:24] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/acl/permissions → 200
+[2026-04-24 12:00:24] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/tables → 200
+[2026-04-24 12:00:24] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/pages → 200
+[2026-04-24 12:00:24] DEBUG: Coda API [POST] /docs/B8OgGcXdzk/pages/canvas-51lnQjKXyv/export → 202
+[2026-04-24 12:00:27] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/pages/canvas-51lnQjKXyv/export/01d8c8d7-79e8-4f0e-ba2a-f318d4950ff3 → 200
+[2026-04-24 12:00:28] DEBUG: Coda API [POST] /docs/B8OgGcXdzk/pages/canvas-8xyEifYcpq/export → 202
+[2026-04-24 12:00:30] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/pages/canvas-8xyEifYcpq/export/b17e9195-f9ec-4a23-b584-943c83e168c7 → 200
+[2026-04-24 12:00:31] DEBUG: Coda API [POST] /docs/B8OgGcXdzk/pages/canvas-PRkVwFXft4/export → 202
+[2026-04-24 12:00:33] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/pages/canvas-PRkVwFXft4/export/55ef6ac0-c1d8-4705-9673-0335800d7e9f → 200
+[2026-04-24 12:00:34] DEBUG: Scanning doc: Untitled doc (hSGGE1Gocp)
+[2026-04-24 12:00:34] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/acl/permissions → 200
+[2026-04-24 12:00:34] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/pages → 200
+[2026-04-24 12:00:34] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/tables → 200
+[2026-04-24 12:00:35] DEBUG: Coda API [POST] /docs/hSGGE1Gocp/pages/canvas-Z1ANmO50gu/export → 202
+[2026-04-24 12:00:37] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/pages/canvas-Z1ANmO50gu/export/70b69551-ab16-4379-b3d4-33bb729a3b75 → 200
+[2026-04-24 12:00:38] INFO: === Scan complete. Open alerts: 2 ===
+[2026-04-24 12:00:39] DEBUG: → GET /api/stats
+[2026-04-24 12:00:39] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:03] DEBUG: → GET /api/stats
+[2026-04-24 12:01:07] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:08] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:08] DEBUG: → GET /api/stats
+[2026-04-24 12:01:18] DEBUG: → GET /api/stats
+[2026-04-24 12:01:26] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:28] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:28] DEBUG: → GET /api/stats
+[2026-04-24 12:01:29] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:30] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:32] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:34] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:36] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:37] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:38] DEBUG: → GET /api/stats
+[2026-04-24 12:01:39] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:40] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:42] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:43] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:45] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:48] DEBUG: → GET /api/stats
+[2026-04-24 12:01:49] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:49] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:50] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:50] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:51] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:51] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:51] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:52] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:52] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:52] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:53] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:53] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:54] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:55] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:55] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:55] DEBUG: → GET /api/alerts
+[2026-04-24 12:01:58] DEBUG: → GET /api/stats
+[2026-04-24 12:02:08] DEBUG: → GET /api/stats
+[2026-04-24 12:02:18] DEBUG: → GET /api/stats
+[2026-04-24 12:02:25] DEBUG: → GET /api/alerts
+[2026-04-24 12:02:28] DEBUG: → GET /api/stats
+[2026-04-24 12:02:38] DEBUG: → GET /api/stats
+[2026-04-24 12:02:48] DEBUG: → GET /api/stats
+[2026-04-24 12:02:55] DEBUG: → GET /api/alerts
+[2026-04-24 12:02:58] DEBUG: → GET /api/stats
+[2026-04-24 12:03:09] DEBUG: → GET /api/stats
+[2026-04-24 12:03:18] DEBUG: → GET /api/stats
+[2026-04-24 12:03:25] DEBUG: → GET /api/alerts
+[2026-04-24 12:03:28] DEBUG: → GET /api/stats
+[2026-04-24 12:03:38] DEBUG: → GET /api/stats
+[2026-04-24 12:03:48] DEBUG: → GET /api/stats
+[2026-04-24 12:03:55] DEBUG: → GET /api/alerts
+[2026-04-24 12:03:58] DEBUG: → GET /api/stats
+[2026-04-24 12:04:08] DEBUG: → GET /api/stats
+[2026-04-24 12:04:18] DEBUG: → GET /api/stats
+[2026-04-24 12:04:25] DEBUG: → GET /api/alerts
+[2026-04-24 12:04:28] DEBUG: → GET /api/stats
+[2026-04-24 12:04:38] DEBUG: → GET /api/stats
+[2026-04-24 12:04:48] DEBUG: → GET /api/stats
+[2026-04-24 12:04:55] DEBUG: → GET /api/alerts
+[2026-04-24 12:04:58] DEBUG: → GET /api/stats
+[2026-04-24 12:05:08] DEBUG: → GET /api/stats
+[2026-04-24 12:05:18] DEBUG: → GET /api/stats
+[2026-04-24 12:05:25] DEBUG: → GET /api/alerts
+[2026-04-24 12:05:28] DEBUG: → GET /api/stats
+[2026-04-24 12:05:38] DEBUG: → GET /api/stats
+[2026-04-24 12:05:48] DEBUG: → GET /api/stats
+[2026-04-24 12:05:55] DEBUG: → GET /api/alerts
+[2026-04-24 12:05:58] DEBUG: → GET /api/stats
+[2026-04-24 12:06:08] DEBUG: → GET /api/stats
+[2026-04-24 12:06:18] DEBUG: → GET /api/stats
+[2026-04-24 12:06:25] DEBUG: → GET /api/alerts
+[2026-04-24 12:06:28] DEBUG: → GET /api/stats
+[2026-04-24 12:06:38] DEBUG: → GET /api/stats
+[2026-04-24 12:06:48] DEBUG: → GET /api/stats
+[2026-04-24 12:06:55] DEBUG: → GET /api/alerts
+[2026-04-24 12:06:58] DEBUG: → GET /api/stats
+[2026-04-24 12:07:08] DEBUG: → GET /api/stats
+[2026-04-24 12:07:39] DEBUG: → GET /api/stats
+[2026-04-24 12:07:39] DEBUG: → GET /api/alerts
+[2026-04-24 12:08:39] DEBUG: → GET /api/stats
+[2026-04-24 12:08:39] DEBUG: → GET /api/alerts
+[2026-04-24 12:09:39] DEBUG: → GET /api/stats
+[2026-04-24 12:09:39] DEBUG: → GET /api/alerts
+[2026-04-24 12:10:39] DEBUG: → GET /api/stats
+[2026-04-24 12:10:39] DEBUG: → GET /api/alerts
+[2026-04-24 12:11:39] DEBUG: → GET /api/stats
+[2026-04-24 12:11:39] DEBUG: → GET /api/alerts
+[2026-04-24 12:12:39] DEBUG: → GET /api/stats
+[2026-04-24 12:12:39] DEBUG: → GET /api/alerts
+[2026-04-24 12:13:39] DEBUG: → GET /api/stats
+[2026-04-24 12:13:39] DEBUG: → GET /api/alerts
+[2026-04-24 12:14:39] DEBUG: → GET /api/stats
+[2026-04-24 12:14:39] DEBUG: → GET /api/alerts
+[2026-04-24 12:14:48] DEBUG: → GET /api/stats
+[2026-04-24 12:14:55] DEBUG: → GET /api/alerts
+[2026-04-24 12:14:58] DEBUG: → GET /api/stats
+[2026-04-24 12:15:08] DEBUG: → GET /api/stats
+[2026-04-24 12:15:21] DEBUG: → GET /api/stats
+[2026-04-24 12:15:25] DEBUG: → GET /api/alerts
+[2026-04-24 12:15:28] DEBUG: → GET /api/stats
+[2026-04-24 12:15:38] DEBUG: → GET /api/stats
+[2026-04-24 12:15:48] DEBUG: → GET /api/stats
+[2026-04-24 12:15:55] DEBUG: → GET /api/alerts
+[2026-04-24 12:15:58] DEBUG: → GET /api/stats
+[2026-04-24 12:16:08] DEBUG: → GET /api/stats
+[2026-04-24 12:16:18] DEBUG: → GET /api/stats
+[2026-04-24 12:16:25] DEBUG: → GET /api/alerts
+[2026-04-24 12:16:28] DEBUG: → GET /api/stats
+[2026-04-24 12:16:38] DEBUG: → GET /api/stats
+[2026-04-24 12:16:48] DEBUG: → GET /api/stats
+[2026-04-24 12:16:55] DEBUG: → GET /api/alerts
+[2026-04-24 12:16:58] DEBUG: → GET /api/stats
+[2026-04-24 12:17:08] DEBUG: → GET /api/stats
+[2026-04-24 12:17:18] DEBUG: → GET /api/stats
+[2026-04-24 12:17:25] DEBUG: → GET /api/alerts
+[2026-04-24 12:17:28] DEBUG: → GET /api/stats
+[2026-04-24 12:17:38] DEBUG: → GET /api/stats
+[2026-04-24 12:17:48] DEBUG: → GET /api/stats
+[2026-04-24 12:17:55] DEBUG: → GET /api/alerts
+[2026-04-24 12:17:58] DEBUG: → GET /api/stats
+[2026-04-24 12:18:08] DEBUG: → GET /api/stats
+[2026-04-24 12:18:18] DEBUG: → GET /api/stats
+[2026-04-24 12:18:25] DEBUG: → GET /api/alerts
+[2026-04-24 12:18:28] DEBUG: → GET /api/stats
+[2026-04-24 12:18:38] DEBUG: → GET /api/stats
+[2026-04-24 12:18:48] DEBUG: → GET /api/stats
+[2026-04-24 12:18:55] DEBUG: → GET /api/alerts
+[2026-04-24 12:18:58] DEBUG: → GET /api/stats
+[2026-04-24 12:19:08] DEBUG: → GET /api/stats
+[2026-04-24 12:19:18] DEBUG: → GET /api/stats
+[2026-04-24 12:19:25] DEBUG: → GET /api/alerts
+[2026-04-24 12:19:28] DEBUG: → GET /api/stats
+[2026-04-24 12:19:38] DEBUG: → GET /api/stats
+[2026-04-24 12:30:26] DEBUG: → GET /api/stats
+[2026-04-24 12:30:26] DEBUG: → GET /api/alerts
+[2026-04-24 13:20:01] DEBUG: → GET /api/stats
+[2026-04-24 13:20:01] DEBUG: → GET /api/alerts
+[2026-04-24 13:20:07] DEBUG: → GET /api/stats
+[2026-04-24 13:20:08] DEBUG: → GET /api/stats
+[2026-04-24 13:20:18] DEBUG: → GET /api/stats
+[2026-04-24 13:20:25] DEBUG: → GET /api/alerts
+[2026-04-24 13:20:28] DEBUG: → GET /api/stats
+[2026-04-24 13:20:38] DEBUG: → GET /api/stats
+[2026-04-24 13:20:48] DEBUG: → GET /api/stats
+[2026-04-24 13:20:55] DEBUG: → GET /api/alerts
+[2026-04-24 13:20:58] DEBUG: → GET /api/stats
+[2026-04-24 13:21:08] DEBUG: → GET /api/stats
+[2026-04-24 13:21:18] DEBUG: → GET /api/stats
+[2026-04-24 13:21:25] DEBUG: → GET /api/alerts
+[2026-04-24 13:21:28] DEBUG: → GET /api/stats
+[2026-04-24 13:21:38] DEBUG: → GET /api/stats
+[2026-04-24 13:21:48] DEBUG: → GET /api/stats
+[2026-04-24 13:21:55] DEBUG: → GET /api/alerts
+[2026-04-24 13:21:58] DEBUG: → GET /api/stats
+[2026-04-24 13:22:08] DEBUG: → GET /api/stats
+[2026-04-24 13:22:18] DEBUG: → GET /api/stats
+[2026-04-24 13:22:25] DEBUG: → GET /api/alerts
+[2026-04-24 13:22:28] DEBUG: → GET /api/stats
+[2026-04-24 13:22:38] DEBUG: → GET /api/stats
+[2026-04-24 13:22:48] DEBUG: → GET /api/stats
+[2026-04-24 13:22:55] DEBUG: → GET /api/alerts
+[2026-04-24 13:22:58] DEBUG: → GET /api/stats
+[2026-04-24 13:23:08] DEBUG: → GET /api/stats
+[2026-04-24 13:23:18] DEBUG: → GET /api/stats
+[2026-04-24 13:23:25] DEBUG: → GET /api/alerts
+[2026-04-24 13:23:28] DEBUG: → GET /api/stats
+[2026-04-24 13:23:41] DEBUG: → GET /api/stats
+[2026-04-24 13:23:49] DEBUG: → GET /api/stats
+[2026-04-24 13:23:55] DEBUG: → GET /api/alerts
+[2026-04-24 13:23:58] DEBUG: → GET /api/stats
+[2026-04-24 13:24:08] DEBUG: → GET /api/stats
+[2026-04-24 13:24:18] DEBUG: → GET /api/stats
+[2026-04-24 13:24:25] DEBUG: → GET /api/alerts
+[2026-04-24 13:24:28] DEBUG: → GET /api/stats
+[2026-04-24 13:24:38] DEBUG: → GET /api/stats
+[2026-04-24 13:24:48] DEBUG: → GET /api/stats
+[2026-04-24 13:24:55] DEBUG: → GET /api/alerts
+[2026-04-24 13:24:58] DEBUG: → GET /api/stats
+[2026-04-24 13:25:08] DEBUG: → GET /api/stats
+[2026-04-24 13:25:18] DEBUG: → GET /api/stats
+[2026-04-24 13:25:25] DEBUG: → GET /api/alerts
+[2026-04-24 13:25:28] DEBUG: → GET /api/stats
+[2026-04-24 13:25:38] DEBUG: → GET /api/stats
+[2026-04-24 13:25:48] DEBUG: → GET /api/stats
+[2026-04-24 13:25:55] DEBUG: → GET /api/alerts
+[2026-04-24 13:25:58] DEBUG: → GET /api/stats
+[2026-04-24 13:27:11] DEBUG: → GET /api/stats
+[2026-04-24 13:27:11] DEBUG: → GET /api/alerts
+[2026-04-24 13:29:00] DEBUG: → GET /api/stats
+[2026-04-24 13:30:34] DEBUG: → GET /api/alerts
+[2026-04-24 13:30:34] DEBUG: → GET /api/stats
+[2026-04-24 13:37:47] INFO: SecureCoda backend running on http://localhost:4000
+[2026-04-24 13:37:47] INFO: Environment: development
+[2026-04-24 13:37:47] INFO: Scheduler: scanning every 60 minute(s) [cron: 0 */1 * * *]
+[2026-04-24 13:37:49] DEBUG: → GET /api/stats
+[2026-04-24 13:37:49] INFO: Scheduler: running initial scan on startup
+[2026-04-24 13:37:49] INFO: === Starting full security scan ===
+[2026-04-24 13:37:53] DEBUG: Coda API [GET] /docs → 200
+[2026-04-24 13:37:53] INFO: Found 5 documents to scan
+[2026-04-24 13:37:53] DEBUG: Scanning doc: Coda test (bHwNuN0aSe)
+[2026-04-24 13:37:54] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/acl/permissions → 200
+[2026-04-24 13:37:54] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/tables → 200
+[2026-04-24 13:37:54] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/pages → 200
+[2026-04-24 13:37:54] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/tables/grid-Y1iBtD_rkw/columns → 200
+[2026-04-24 13:37:54] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/tables/grid-Y1iBtD_rkw/rows → 200
+[2026-04-24 13:37:54] DEBUG: Coda API [POST] /docs/bHwNuN0aSe/pages/canvas-SVYDTn8wkp/export → 202
+[2026-04-24 13:37:57] ERROR: Coda API error [404] /docs/bHwNuN0aSe/pages/canvas-SVYDTn8wkp/export/bcd8f782-5484-430f-97ce-26d813473b0e: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-24 13:37:57] WARN: Could not export page canvas-SVYDTn8wkp: Request failed with status code 404
+[2026-04-24 13:37:57] DEBUG: Scanning doc: 8 Test (wCF1Ko55C8)
+[2026-04-24 13:37:58] DEBUG: → GET /api/stats
+[2026-04-24 13:37:58] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/acl/permissions → 200
+[2026-04-24 13:37:58] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/tables → 200
+[2026-04-24 13:37:58] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/pages → 200
+[2026-04-24 13:37:59] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/tables/grid-tlt2CvQ8Ao/rows → 200
+[2026-04-24 13:37:59] DEBUG: Coda API [GET] /docs/wCF1Ko55C8/tables/grid-tlt2CvQ8Ao/columns → 200
+[2026-04-24 13:38:00] DEBUG: Coda API [POST] /docs/wCF1Ko55C8/pages/canvas-43tDgwRMcX/export → 202
+[2026-04-24 13:38:02] ERROR: Coda API error [404] /docs/wCF1Ko55C8/pages/canvas-43tDgwRMcX/export/445e072e-29cf-44ee-aa45-1aaec49bfb27: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-24 13:38:02] WARN: Could not export page canvas-43tDgwRMcX: Request failed with status code 404
+[2026-04-24 13:38:02] DEBUG: Scanning doc: Untitled doc (Lkrk2MCbQf)
+[2026-04-24 13:38:03] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/acl/permissions → 200
+[2026-04-24 13:38:03] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/pages → 200
+[2026-04-24 13:38:03] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/tables → 200
+[2026-04-24 13:38:03] DEBUG: Coda API [POST] /docs/Lkrk2MCbQf/pages/canvas-rUv9TTlInM/export → 202
+[2026-04-24 13:38:06] ERROR: Coda API error [404] /docs/Lkrk2MCbQf/pages/canvas-rUv9TTlInM/export/aabf94ce-b869-4ae6-bcec-d1393e7ec051: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-24 13:38:06] WARN: Could not export page canvas-rUv9TTlInM: Request failed with status code 404
+[2026-04-24 13:38:06] DEBUG: Scanning doc: Harshith's Coda Playground (B8OgGcXdzk)
+[2026-04-24 13:38:06] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/pages → 200
+[2026-04-24 13:38:06] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/acl/permissions → 200
+[2026-04-24 13:38:06] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/tables → 200
+[2026-04-24 13:38:07] DEBUG: Coda API [POST] /docs/B8OgGcXdzk/pages/canvas-51lnQjKXyv/export → 202
+[2026-04-24 13:38:08] DEBUG: → GET /api/stats
+[2026-04-24 13:38:08] DEBUG: → GET /api/alerts
+[2026-04-24 13:38:10] ERROR: Coda API error [404] /docs/B8OgGcXdzk/pages/canvas-51lnQjKXyv/export/782db9a4-3abb-48f7-a4a6-c49111dcec8e: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-24 13:38:10] WARN: Could not export page canvas-51lnQjKXyv: Request failed with status code 404
+[2026-04-24 13:38:11] DEBUG: Coda API [POST] /docs/B8OgGcXdzk/pages/canvas-8xyEifYcpq/export → 202
+[2026-04-24 13:38:13] ERROR: Coda API error [404] /docs/B8OgGcXdzk/pages/canvas-8xyEifYcpq/export/2cc5e035-547d-4f51-aad4-ad85c422ad0b: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-24 13:38:13] WARN: Could not export page canvas-8xyEifYcpq: Request failed with status code 404
+[2026-04-24 13:38:14] DEBUG: Coda API [POST] /docs/B8OgGcXdzk/pages/canvas-PRkVwFXft4/export → 202
+[2026-04-24 13:38:16] ERROR: Coda API error [404] /docs/B8OgGcXdzk/pages/canvas-PRkVwFXft4/export/e29a1789-59d2-4a32-a157-655aed12b2b5: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-24 13:38:16] WARN: Could not export page canvas-PRkVwFXft4: Request failed with status code 404
+[2026-04-24 13:38:16] DEBUG: Scanning doc: Untitled doc (hSGGE1Gocp)
+[2026-04-24 13:38:17] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/acl/permissions → 200
+[2026-04-24 13:38:17] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/pages → 200
+[2026-04-24 13:38:17] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/tables → 200
+[2026-04-24 13:38:17] DEBUG: Coda API [POST] /docs/hSGGE1Gocp/pages/canvas-Z1ANmO50gu/export → 202
+[2026-04-24 13:38:18] DEBUG: → GET /api/stats
+[2026-04-24 13:38:20] ERROR: Coda API error [404] /docs/hSGGE1Gocp/pages/canvas-Z1ANmO50gu/export/7e21b4d1-b139-482b-834c-fc9b693e5149: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-24 13:38:20] WARN: Could not export page canvas-Z1ANmO50gu: Request failed with status code 404
+[2026-04-24 13:38:20] INFO: === Scan complete. Open alerts: 0 ===
+[2026-04-24 13:38:28] DEBUG: → GET /api/stats
+[2026-04-24 13:38:38] DEBUG: → GET /api/alerts
+[2026-04-24 13:38:38] DEBUG: → GET /api/stats
+[2026-04-24 13:38:48] DEBUG: → GET /api/stats
+[2026-04-24 13:38:58] DEBUG: → GET /api/stats
+[2026-04-24 13:39:08] DEBUG: → GET /api/alerts
+[2026-04-24 13:39:08] DEBUG: → GET /api/stats
+[2026-04-24 13:39:18] DEBUG: → GET /api/stats
+[2026-04-24 13:39:38] DEBUG: → GET /api/alerts
+[2026-04-24 13:39:39] DEBUG: → GET /api/stats
+[2026-04-24 13:40:08] DEBUG: → GET /api/alerts
+[2026-04-24 13:40:38] DEBUG: → GET /api/alerts
+[2026-04-24 13:40:39] DEBUG: → GET /api/stats
+[2026-04-24 13:41:39] DEBUG: → GET /api/stats
+[2026-04-24 13:41:39] DEBUG: → GET /api/alerts
+[2026-04-24 13:41:59] DEBUG: → GET /api/stats
+[2026-04-24 13:42:01] DEBUG: → GET /api/alerts
+[2026-04-24 13:42:08] DEBUG: → GET /api/alerts
+[2026-04-24 13:42:08] DEBUG: → GET /api/stats
+[2026-04-24 13:42:18] DEBUG: → GET /api/stats
+[2026-04-24 13:42:28] DEBUG: → GET /api/stats
+[2026-04-24 13:42:38] DEBUG: → GET /api/alerts
+[2026-04-24 13:42:38] DEBUG: → GET /api/stats
+[2026-04-24 13:42:48] DEBUG: → GET /api/stats
+[2026-04-24 13:42:58] DEBUG: → GET /api/stats
+[2026-04-24 13:43:08] DEBUG: → GET /api/alerts
+[2026-04-24 13:43:08] DEBUG: → GET /api/stats
+[2026-04-24 13:43:18] DEBUG: → GET /api/stats
+[2026-04-24 13:43:28] DEBUG: → GET /api/stats
+[2026-04-24 13:43:38] DEBUG: → GET /api/alerts
+[2026-04-24 13:43:38] DEBUG: → GET /api/stats
+[2026-04-24 13:43:48] DEBUG: → GET /api/stats
+[2026-04-24 13:43:59] DEBUG: → GET /api/stats
