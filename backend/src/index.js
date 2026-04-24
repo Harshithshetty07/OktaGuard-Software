@@ -49,7 +49,7 @@ app.use((err, _req, res, _next) => {
 });
 
 // ─── Start Server ─────────────────────────────────────────────────────────────
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
     logger.info(`SecureCoda backend running on http://localhost:${PORT}`);
     logger.info(`Environment: ${process.env.NODE_ENV || "development"}`);
     startScheduler(codaClient);
