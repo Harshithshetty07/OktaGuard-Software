@@ -9855,3 +9855,52 @@ TypeError: codaClient.listDocs is not a function
 [2026-04-24 14:51:10] DEBUG: → GET /api/alerts
 [2026-04-24 14:51:10] DEBUG: → GET /api/stats
 [2026-04-24 14:51:17] DEBUG: → GET /api/alerts
+[2026-04-24 15:08:40] INFO: SecureCoda backend running on http://localhost:4000
+[2026-04-24 15:08:40] INFO: Environment: development
+[2026-04-24 15:08:40] INFO: Scheduler: scanning every 60 minute(s) [cron: 0 */1 * * *]
+[2026-04-24 15:08:42] INFO: Scheduler: running initial scan on startup
+[2026-04-24 15:08:42] INFO: === Starting full security scan ===
+[2026-04-24 15:08:46] DEBUG: Coda API [GET] /docs → 200
+[2026-04-24 15:08:46] INFO: Found 5 documents to scan
+[2026-04-24 15:08:46] DEBUG: Scanning doc: Secure (wyq5npEbko)
+[2026-04-24 15:08:46] DEBUG: Coda API [GET] /docs/wyq5npEbko/acl/permissions → 200
+[2026-04-24 15:08:46] DEBUG: Coda API [GET] /docs/wyq5npEbko/pages → 200
+[2026-04-24 15:08:46] DEBUG: Coda API [GET] /docs/wyq5npEbko/tables → 200
+[2026-04-24 15:08:47] DEBUG: Coda API [GET] /docs/wyq5npEbko/tables/grid-xkQVsVgRtl/rows → 200
+[2026-04-24 15:08:47] DEBUG: Coda API [GET] /docs/wyq5npEbko/tables/grid-xkQVsVgRtl/columns → 200
+[2026-04-24 15:08:47] DEBUG: Coda API [POST] /docs/wyq5npEbko/pages/canvas-e3Qu--tIkn/export → 202
+[2026-04-24 15:08:50] ERROR: Coda API error [404] /docs/wyq5npEbko/pages/canvas-e3Qu--tIkn/export/727a0aeb-484a-4ab7-948c-e8494e1a4ff1: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-24 15:08:50] WARN: Could not export page canvas-e3Qu--tIkn: Request failed with status code 404
+[2026-04-24 15:08:50] DEBUG: Scanning doc: Coda test (bHwNuN0aSe)
+[2026-04-24 15:08:50] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/acl/permissions → 200
+[2026-04-24 15:08:51] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/pages → 200
+[2026-04-24 15:08:51] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/tables → 200
+[2026-04-24 15:08:51] DEBUG: Coda API [POST] /docs/bHwNuN0aSe/pages/canvas-SVYDTn8wkp/export → 202
+[2026-04-24 15:08:52] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/tables/grid-Y1iBtD_rkw/columns → 200
+[2026-04-24 15:08:52] DEBUG: Coda API [GET] /docs/bHwNuN0aSe/tables/grid-Y1iBtD_rkw/rows → 200
+[2026-04-24 15:08:54] ERROR: Coda API error [404] /docs/bHwNuN0aSe/pages/canvas-SVYDTn8wkp/export/7986d5b1-3ebd-4944-98d6-a3aabea9cc15: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-24 15:08:54] WARN: Could not export page canvas-SVYDTn8wkp: Request failed with status code 404
+[2026-04-24 15:08:54] DEBUG: Scanning doc: Untitled doc (Lkrk2MCbQf)
+[2026-04-24 15:08:54] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/acl/permissions → 200
+[2026-04-24 15:08:54] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/tables → 200
+[2026-04-24 15:08:54] DEBUG: Coda API [GET] /docs/Lkrk2MCbQf/pages → 200
+[2026-04-24 15:08:55] DEBUG: Coda API [POST] /docs/Lkrk2MCbQf/pages/canvas-rUv9TTlInM/export → 202
+[2026-04-24 15:08:57] ERROR: Coda API error [404] /docs/Lkrk2MCbQf/pages/canvas-rUv9TTlInM/export/75e6cffc-45c0-4b63-9c9e-81c1564344bf: Request failed with status code 404 — {"statusCode":404,"statusMessage":"Not Found","message":"No request was found with the given id, or it has expired."}
+[2026-04-24 15:08:57] WARN: Could not export page canvas-rUv9TTlInM: Request failed with status code 404
+[2026-04-24 15:08:57] DEBUG: Scanning doc: Harshith's Coda Playground (B8OgGcXdzk)
+[2026-04-24 15:09:06] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/acl/permissions → 200
+[2026-04-24 15:09:06] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/tables → 200
+[2026-04-24 15:09:06] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/pages → 200
+[2026-04-24 15:09:07] DEBUG: Coda API [POST] /docs/B8OgGcXdzk/pages/canvas-51lnQjKXyv/export → 202
+[2026-04-24 15:09:09] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/pages/canvas-51lnQjKXyv/export/a5010517-431f-4557-9ff0-a34d99383e3c → 200
+[2026-04-24 15:09:19] DEBUG: Coda API [POST] /docs/B8OgGcXdzk/pages/canvas-8xyEifYcpq/export → 202
+[2026-04-24 15:09:21] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/pages/canvas-8xyEifYcpq/export/5b216c51-905c-4ebb-b196-0dbd81a92901 → 200
+[2026-04-24 15:09:23] DEBUG: Coda API [POST] /docs/B8OgGcXdzk/pages/canvas-PRkVwFXft4/export → 202
+[2026-04-24 15:09:25] DEBUG: Coda API [GET] /docs/B8OgGcXdzk/pages/canvas-PRkVwFXft4/export/d3d5cf19-3f4e-4edc-bcd7-9c0e66a036e8 → 200
+[2026-04-24 15:09:26] DEBUG: Scanning doc: Untitled doc (hSGGE1Gocp)
+[2026-04-24 15:09:26] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/acl/permissions → 200
+[2026-04-24 15:09:26] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/pages → 200
+[2026-04-24 15:09:26] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/tables → 200
+[2026-04-24 15:09:27] DEBUG: Coda API [POST] /docs/hSGGE1Gocp/pages/canvas-Z1ANmO50gu/export → 202
+[2026-04-24 15:09:29] DEBUG: Coda API [GET] /docs/hSGGE1Gocp/pages/canvas-Z1ANmO50gu/export/73966a81-8882-49ed-9198-ab8bc039ea68 → 200
+[2026-04-24 15:09:30] INFO: === Scan complete. Open alerts: 0 ===
