@@ -1,11 +1,5 @@
 // src/services/scanner.js
-//
-// Alert strategy:
-//   • ONE alert per DOCUMENT for table sensitive data
-//     (all tables + all sensitive columns inside that doc are bundled together)
-//   • Page alerts are ONLY created for docs that have NO table alerts
-//     (prevents duplicate alerts — Coda page exports include table content)
-//   • Public / unused / external-sharing alerts remain one per doc as before
+
 
 const logger = require("../utils/logger");
 const { scanText, getHighestSeverity } = require("./detector");

@@ -13,7 +13,7 @@ export default function StatCard({ label, value, icon: Icon, accent = "sky", tre
     <div className="relative overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.03] p-5 hover:bg-white/[0.05] transition-colors">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 mb-1">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-300 mb-1">
             {label}
           </p>
           <p className="text-3xl font-black text-white tabular-nums">{value ?? "—"}</p>
