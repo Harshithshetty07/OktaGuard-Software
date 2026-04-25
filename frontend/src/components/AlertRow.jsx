@@ -10,12 +10,25 @@ function timeAgo(dateStr) {
   if (mins < 60) return `${mins}m ago`;
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.floor(hrs / 24);
-  return `${days}d ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+
+function getResourceLabel(alert) {
+  switch (alert.type) {
+    case "sensitive_table":
+      return alert.meta?.tableName || alert.resourceName || null;
+    case "sensitive_page":
+      return alert.meta?.pageName || alert.resourceName || null;
+    default:
+      return alert.documentName || alert.docName || alert.resourceName || null;
+  }
 }
 
 export default function AlertRow({ alert, onRemediate, onDismiss }) {
   const isDismissed = alert.status === "dismissed" || alert.status === "resolved";
+  const resourceLabel = getResourceLabel(alert);
+  const docLabel = alert.documentName || alert.docName || alert.documentId || null;
 
   return (
     <tr
@@ -38,14 +51,28 @@ export default function AlertRow({ alert, onRemediate, onDismiss }) {
         <SeverityBadge severity={alert.severity} />
       </td>
 
-      {/* Description */}
+      {/* Description — resource name as bold title, description below */}
       <td className="px-3 py-4 max-w-xs">
-        <p className="text-sm text-zinc-300 leading-snug line-clamp-2">
+        {/* Resource / table / page name — bold, prominent */}
+        {/* {resourceLabel && (
+          <p className="text-sm font-semibold text-white leading-snug truncate max-w-[220px]">
+            {resourceLabel}
+          </p>
+        )} */}
+
+ {/* Document name in small mono text below */}
+        {docLabel && resourceLabel !== docLabel && (
+          <p className="text-base text-zinc-200 mt-0.5 font-bold truncate max-w-[250px]">
+            {docLabel}
+          </p>
+        )}
+
+        {/* Actual description text */}
+        <p className={`text-[13px] text-zinc-400 leading-snug font-medium line-clamp-2 ${resourceLabel ? "mt-0.5" : ""}`}>
           {alert.description}
         </p>
-        <p className="text-[11px] text-zinc-600 mt-0.5 font-mono truncate max-w-[220px]">
-          {alert.documentName || alert.documentId}
-        </p>
+
+       
       </td>
 
       {/* Detected */}

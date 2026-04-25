@@ -231,7 +231,7 @@ export default function Dashboard() {
                 No alerts found
               </div>
             ) : (
-              <table className="w-full text-sm">
+              <table className="w-full text-sm mt-4">
                 <thead className="text-zinc-400 text-xs uppercase">
                   <tr>
                     <th></th>

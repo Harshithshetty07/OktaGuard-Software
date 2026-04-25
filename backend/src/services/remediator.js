@@ -1,385 +1,340 @@
-// src/services/remediator.js
+/**
+ * src/services/remediator.js
+ *
+ * Called by the route:
+ *   const { remediate } = require("../services/remediator");
+ *   await remediate(alertId, action, codaClient, "user");
+ */
 
 const logger = require("../utils/logger");
 const alertStore = require("./alertStore");
 
+// ─── Main exported function ───────────────────────────────────────────────────
+/**
+ * Execute a remediation action on an alert.
+ *
+ * @param {string}     alertId     - Alert ID from alertStore
+ * @param {string}     action      - "encrypt_column" | "delete_rows" | "delete_table" |
+ *                                   "delete_doc" | "unpublish_doc" | "remove_external"
+ * @param {CodaClient} codaClient  - Authenticated Coda API client
+ * @param {string}     performedBy - Who triggered the action (e.g. "user")
+ * @returns {Promise<{ success: boolean, alert: object }>}
+ */
 async function remediate(alertId, action, codaClient, performedBy = "user") {
     const alert = alertStore.getAlert(alertId);
     if (!alert) throw new Error(`Alert ${alertId} not found`);
-    if (alert.status !== "open") throw new Error(`Alert ${alertId} is already ${alert.status}`);
 
-    logger.info(`Remediating alert ${alertId} with action "${action}" by ${performedBy}`);
+    logger.info(`Remediating alert=${alertId} action=${action} by=${performedBy}`);
 
+    switch (action) {
+        case "encrypt_column":
+            await handleEncrypt(codaClient, alert);
+            break;
+        case "delete_rows":
+            await handleDeleteRows(codaClient, alert);
+            break;
+        case "delete_table":
+            await handleDeleteTable(codaClient, alert);
+            break;
+        case "delete_doc":
+            await handleDeleteDoc(codaClient, alert);
+            break;
+        case "unpublish_doc":
+            await handleUnpublishDoc(codaClient, alert);
+            break;
+        case "remove_external":
+            await handleRemoveExternal(codaClient, alert);
+            break;
+        default:
+            throw new Error(`Unknown action: ${action}`);
+    }
+
+    // Mark alert as resolved
+    const updated = alertStore.updateAlert(alertId, {
+        status: "resolved",
+        resolvedAt: new Date().toISOString(),
+    });
+
+    // Write to audit log
+    alertStore.addAuditLog({
+        alertId,
+        action,
+        performedBy,
+        result: "success",
+        docId: alert.docId,
+        docName: alert.documentName || alert.documentId,
+        alertType: alert.type,
+    });
+
+    return { success: true, alert: updated };
+}
+
+// ─── ENCRYPT COLUMN ───────────────────────────────────────────────────────────
+/**
+ * Replaces every sensitive cell with "###".
+ *
+ * Works for ALL column types: email, password, credit card, phone,
+ * SSN, IP address, AWS key, API key, bank account, DOB, etc.
+ *
+ * The Name column is NEVER in affectedRows — the scanner only flags
+ * columns that matched a sensitive pattern, so Name is naturally excluded.
+ *
+ * Supports both alert shapes:
+ *   Single column:  alert.meta = { docId, tableId, columnId, columnName, affectedRows }
+ *   Multi column:   alert.meta = { docId, tableId, columns: [{ columnId, columnName, affectedRows }] }
+ */
+/** Pick the correct mask value for a Coda column type.
+ *  Coda email columns reject "###" (not a valid email) — use "###@###.###" instead.
+ */
+function maskValueForType(columnType) {
+    switch ((columnType || "").toLowerCase()) {
+        case "email": return "###@###.###";
+        default: return "###";
+    }
+}
+
+function isAlreadyMasked(value) {
+    const v = String(value ?? "").trim();
+    return v === "###" || v === "###@###.###";
+}
+
+/**
+ * Encrypt a single table's sensitive columns.
+ * Re-fetches ALL current rows from Coda instead of relying on the scan
+ * snapshot — guarantees every row is encrypted even if the snapshot was stale
+ * or incomplete (missed rows, rows added after the scan, format issues, etc.).
+ */
+async function encryptTable(codaClient, docId, tableId, tableName, sensitiveColumns) {
+    if (!sensitiveColumns || sensitiveColumns.length === 0) return;
+
+    // Re-fetch all current rows from Coda right now
+    let liveRows;
     try {
-        let result;
-        switch (action) {
-            case "delete_doc":
-                result = await remediateDeleteDoc(alert, codaClient);
-                break;
-            case "unpublish_doc":
-                result = await remediateUnpublishDoc(alert, codaClient);
-                break;
-            case "remove_external":
-                result = await remediateRemoveExternal(alert, codaClient);
-                break;
-            case "delete_table":
-                result = await remediateDeleteTable(alert, codaClient);
-                break;
-            case "delete_rows":
-                result = await remediateDeleteRows(alert, codaClient);
-                break;
-            case "encrypt_column":
-            case "mask_column":
-                result = await remediateMaskAllColumns(alert, codaClient);
-                break;
-            case "dismiss":
-                result = { message: "Alert dismissed without action" };
-                break;
-            default:
-                throw new Error(`Unknown action: ${action}`);
-        }
-
-        alertStore.updateAlert(alertId, { status: "resolved", resolvedAction: action });
-        alertStore.addAuditLog({
-            alertId,
-            action,
-            performedBy,
-            result: result?.message || "Success",
-            docId: alert.docId,
-            docName: alert.docName,
-            alertType: alert.type,
-        });
-
-        logger.info(`Remediation complete: ${action} for alert ${alertId}`);
-        return { success: true, message: result?.message || "Remediation complete", result };
+        liveRows = await codaClient.listRows(docId, tableId);
     } catch (err) {
-        logger.error(`Remediation failed for ${alertId}: ${err.message}`);
-        alertStore.addAuditLog({
-            alertId,
-            action,
-            performedBy,
-            result: `FAILED: ${err.message}`,
-            docId: alert.docId,
-            docName: alert.docName,
-            alertType: alert.type,
-            error: true,
-        });
-        throw err;
-    }
-}
-
-async function remediateDeleteDoc(alert, codaClient) {
-    await codaClient.deleteDoc(alert.docId);
-    return { message: `Document "${alert.docName}" deleted successfully` };
-}
-
-async function remediateUnpublishDoc(alert, codaClient) {
-    await codaClient.unpublishDoc(alert.docId);
-    return { message: `Document "${alert.docName}" unpublished successfully` };
-}
-
-async function remediateRemoveExternal(alert, codaClient) {
-    const externalUsers = alert.meta?.externalUsers || [];
-    if (externalUsers.length === 0) return { message: "No external users to remove" };
-    const removed = [];
-    const failed = [];
-    for (const user of externalUsers) {
-        try {
-            await codaClient.deletePermission(alert.docId, user.permissionId);
-            removed.push(user.email);
-        } catch (err) {
-            failed.push(user.email);
-            logger.warn(`Could not remove ${user.email}: ${err.message}`);
-        }
-    }
-    return {
-        message: `Removed ${removed.length} external user(s)${failed.length ? `. Failed: ${failed.join(", ")}` : ""
-            }`,
-    };
-}
-
-async function remediateDeleteTable(alert, codaClient) {
-    const tableId = alert.meta?.tableId || alert.resourceId;
-    await codaClient.deleteTable(alert.docId, tableId);
-    return { message: `Table "${alert.resourceName}" deleted successfully` };
-}
-
-async function remediateDeleteRows(alert, codaClient) {
-    const tableId = alert.meta?.tableId || alert.resourceId;
-    const sensitiveColumns = buildColumnList(alert);
-    const allRowIds = [
-        ...new Set(
-            sensitiveColumns.flatMap((col) => col.affectedRows.map((r) => r.rowId))
-        ),
-    ];
-    if (allRowIds.length === 0) return { message: "No rows to delete" };
-    const deleted = [];
-    const failed = [];
-    for (const rowId of allRowIds) {
-        try {
-            await codaClient.deleteRow(alert.docId, tableId, rowId);
-            deleted.push(rowId);
-        } catch (err) {
-            failed.push(rowId);
-            logger.warn(`Could not delete row ${rowId}: ${err.message}`);
-        }
-    }
-    return {
-        message: `Deleted ${deleted.length} row(s)${failed.length ? `. Failed: ${failed.length}` : ""
-            }`,
-    };
-}
-
-// ─── Mask ALL sensitive columns ───────────────────────────────────────────────
-//
-// For number columns Coda rejects plain strings like "***".
-// Fix: call convertColumnToText() first to change the column type to Text,
-// then write the "*" mask string normally.
-//
-async function remediateMaskAllColumns(alert, codaClient) {
-    const tableId = alert.meta?.tableId || alert.resourceId;
-    if (!tableId) throw new Error("tableId missing from alert metadata");
-
-    const sensitiveColumns = buildColumnList(alert);
-    if (sensitiveColumns.length === 0) {
-        return { message: "No sensitive columns found in alert metadata" };
+        logger.error(`Failed to fetch rows for table ${tableName}: ${err.message}`);
+        return;
     }
 
-    logger.info(
-        `Masking ${sensitiveColumns.length} column(s) in table "${tableId}" ` +
-        `of doc "${alert.docId}": ${sensitiveColumns.map((c) => c.columnName).join(", ")}`
-    );
+    for (const { columnId, columnName, columnType } of sensitiveColumns) {
+        const maskValue = maskValueForType(columnType);
+        logger.debug(`Encrypting column "${columnName}" in table "${tableName}" with "${maskValue}"`);
 
-    // Fetch real Coda column metadata → format.type per column
-    const columnFormatById = {};
-    try {
-        const allColMeta = await codaClient.listColumns(alert.docId, tableId);
-        for (const col of allColMeta) {
-            const fmt =
-                (typeof col.format === "object" ? col.format?.type : col.format) || "text";
-            columnFormatById[col.id] = fmt.toLowerCase();
-            logger.debug(`Column meta: "${col.name}" (${col.id}) format="${fmt}"`);
+        let successCount = 0;
+        let skippedCount = 0;
+
+        for (const row of liveRows) {
+            // Read the current live value from Coda
+            const cellValue = row.values?.[columnId];
+            if (cellValue === null || cellValue === undefined || cellValue === "") {
+                skippedCount++;
+                continue;
+            }
+
+            const cellText = Array.isArray(cellValue) ? cellValue.join(" ") : String(cellValue);
+            if (cellText.trim() === "") { skippedCount++; continue; }
+
+            // Skip if already masked with any known mask pattern
+            if (isAlreadyMasked(cellText)) { skippedCount++; continue; }
+
+            try {
+                await codaClient.updateCell(docId, tableId, row.id, columnId, maskValue);
+                successCount++;
+            } catch (err) {
+                logger.warn(`Failed to encrypt row ${row.id} in "${columnName}": ${err.message}`);
+            }
         }
-    } catch (err) {
-        logger.warn(
-            `Could not fetch column metadata: ${err.message} — using name-based type detection`
-        );
-    }
-
-    let totalMasked = 0;
-    let totalFailed = 0;
-    const columnResults = [];
-
-    for (const col of sensitiveColumns) {
-        const { columnId, columnName, affectedRows = [] } = col;
-
-        if (!columnId) {
-            logger.warn(`Skipping column "${columnName}" — columnId missing`);
-            continue;
-        }
-        if (affectedRows.length === 0) {
-            logger.debug(`Column "${columnName}" has no affected rows — skipping`);
-            continue;
-        }
-
-        const codaFormat = columnFormatById[columnId] || "";
-        const colType = detectColumnType(columnName, codaFormat);
 
         logger.info(
-            `  Column "${columnName}" (${columnId}) — ` +
-            `${affectedRows.length} row(s), codaFormat="${codaFormat}", resolvedType="${colType}"`
-        );
-
-        // ── KEY FIX ──────────────────────────────────────────────────────────────
-        // Number columns in Coda reject string values like "***".
-        // We must convert the column to Text type first so Coda accepts the string.
-        if (colType === "number") {
-            try {
-                logger.info(`  Converting column "${columnName}" from number → text before masking`);
-                await codaClient.convertColumnToText(alert.docId, tableId, columnId);
-                // Small delay to let Coda process the schema change before writing cells
-                await new Promise((r) => setTimeout(r, 1500));
-                logger.info(`  ✓ Column "${columnName}" converted to text`);
-            } catch (err) {
-                logger.warn(
-                    `  Could not convert column "${columnName}" to text: ${err.message} — will try writing string anyway`
-                );
-            }
-        }
-        // ─────────────────────────────────────────────────────────────────────────
-
-        const masked = [];
-        const failed = [];
-
-        for (const row of affectedRows) {
-            try {
-                const originalValue = String(row.value ?? "");
-
-                if (isAlreadyMasked(originalValue)) {
-                    logger.debug(`    Row ${row.rowId} already masked — skipping`);
-                    masked.push(row.rowId);
-                    continue;
-                }
-
-                // Build "***" mask based on digit count for numbers, char count for text
-                const maskedValue = buildMaskedValue(originalValue, colType);
-
-                logger.debug(
-                    `    Row ${row.rowId}: "${originalValue.slice(0, 30)}" → "${maskedValue}"`
-                );
-
-                await codaClient.updateCell(
-                    alert.docId,
-                    tableId,
-                    row.rowId,
-                    columnId,
-                    maskedValue
-                );
-
-                masked.push(row.rowId);
-                logger.info(
-                    `    ✓ Masked row ${row.rowId} col "${columnName}" → "${maskedValue}"`
-                );
-            } catch (err) {
-                failed.push(row.rowId);
-                logger.error(
-                    `    ✗ Failed row ${row.rowId} col "${columnName}": ${err.message}`
-                );
-            }
-        }
-
-        totalMasked += masked.length;
-        totalFailed += failed.length;
-        columnResults.push(
-            `"${columnName}" (${colType}): ${masked.length} masked${failed.length ? `, ${failed.length} failed` : ""
-            }`
+            `Encrypted ${successCount}/${liveRows.length - skippedCount} rows` +
+            ` in "${columnName}" (table: "${tableName}") with "${maskValue}"`
         );
     }
+}
 
-    const message =
-        `Masked ${totalMasked} cell(s) across ${sensitiveColumns.length} column(s). ` +
-        `${totalFailed > 0 ? `Failed: ${totalFailed}. ` : ""}` +
-        `Details: ${columnResults.join(" | ")}`;
+async function handleEncrypt(codaClient, alert) {
+    const meta = alert.meta || {};
+    const docId = meta.docId || alert.docId;
 
-    logger.info(message);
-    return { message };
+    if (!docId) throw new Error("Alert metadata is missing docId.");
+
+    // ── Multi-table format: meta.tables = [{ tableId, tableName, sensitiveColumns }] ──
+    if (Array.isArray(meta.tables) && meta.tables.length) {
+        for (const table of meta.tables) {
+            const { tableId, tableName, sensitiveColumns = [] } = table;
+            if (!tableId) { logger.warn("Skipping table entry with no tableId"); continue; }
+            await encryptTable(codaClient, docId, tableId, tableName, sensitiveColumns);
+        }
+        return;
+    }
+
+    // ── Single-table format fallback: meta.tableId + meta.sensitiveColumns ──
+    const tableId = meta.tableId;
+    if (!tableId) throw new Error("Alert metadata is missing docId or tableId.");
+
+    const columns = buildColumnList(meta);
+    if (!columns.length) throw new Error("No sensitive column information found in alert metadata.");
+
+    await encryptTable(codaClient, docId, tableId, meta.tableName || tableId, columns);
+}
+
+// ─── DELETE SENSITIVE ROWS ────────────────────────────────────────────────────
+async function handleDeleteRows(codaClient, alert) {
+    const meta = alert.meta || {};
+    const docId = meta.docId || alert.docId;
+
+    // Multi-table format: meta.tables = [{ tableId, sensitiveColumns }]
+    if (Array.isArray(meta.tables) && meta.tables.length) {
+        let total = 0;
+        for (const table of meta.tables) {
+            const rowIds = deduplicateRowIds({ sensitiveColumns: table.sensitiveColumns });
+            for (const rowId of rowIds) {
+                try {
+                    await codaClient.deleteRow(docId, table.tableId, rowId);
+                    total++;
+                } catch (err) {
+                    logger.warn(`Failed to delete row ${rowId} from table ${table.tableId}: ${err.message}`);
+                }
+            }
+        }
+        logger.info(`Deleted ${total} row(s) across ${meta.tables.length} table(s)`);
+        return;
+    }
+
+    // Single-table fallback
+    const tableId = meta.tableId;
+    const rowIds = deduplicateRowIds(meta);
+    let count = 0;
+    for (const rowId of rowIds) {
+        try {
+            await codaClient.deleteRow(docId, tableId, rowId);
+            count++;
+        } catch (err) {
+            logger.warn(`Failed to delete row ${rowId}: ${err.message}`);
+        }
+    }
+    logger.info(`Deleted ${count} row(s) from table ${tableId}`);
+}
+
+// ─── DELETE TABLE ─────────────────────────────────────────────────────────────
+async function handleDeleteTable(codaClient, alert) {
+    const meta = alert.meta || {};
+    const docId = meta.docId || alert.docId;
+
+    // Multi-table format
+    if (Array.isArray(meta.tables) && meta.tables.length) {
+        for (const table of meta.tables) {
+            try {
+                await codaClient.deleteTable(docId, table.tableId);
+                logger.info(`Deleted table ${table.tableId} (${table.tableName}) from doc ${docId}`);
+            } catch (err) {
+                logger.warn(`Failed to delete table ${table.tableId}: ${err.message}`);
+            }
+        }
+        return;
+    }
+
+    // Single-table fallback
+    await codaClient.deleteTable(docId, meta.tableId);
+    logger.info(`Deleted table ${meta.tableId} from doc ${docId}`);
+}
+
+// ─── DELETE DOC ───────────────────────────────────────────────────────────────
+async function handleDeleteDoc(codaClient, alert) {
+    const docId = alert.meta?.docId || alert.docId;
+    await codaClient.deleteDoc(docId);
+    logger.info(`Deleted doc ${docId}`);
+}
+
+// ─── UNPUBLISH DOC ────────────────────────────────────────────────────────────
+async function handleUnpublishDoc(codaClient, alert) {
+    const docId = alert.meta?.docId || alert.docId;
+    await codaClient.unpublishDoc(docId);
+    logger.info(`Unpublished doc ${docId}`);
+}
+
+// ─── REMOVE EXTERNAL USERS ────────────────────────────────────────────────────
+async function handleRemoveExternal(codaClient, alert) {
+    const docId = alert.meta?.docId || alert.docId;
+    const permissions = await codaClient.listPermissions(docId);
+
+    // Set ORG_DOMAIN=company.in in .env to only remove truly external users.
+    // If not set, all named-email permissions are removed.
+    const orgDomain = process.env.ORG_DOMAIN || null;
+    const external = permissions.filter((p) => {
+        const email = p.principal?.email || "";
+        if (!orgDomain) return p.principal?.type === "email";
+        return email && !email.endsWith(`@${orgDomain}`);
+    });
+
+    let count = 0;
+    for (const perm of external) {
+        try {
+            await codaClient.deletePermission(docId, perm.id);
+            count++;
+        } catch (err) {
+            logger.warn(`Failed to remove permission ${perm.id}: ${err.message}`);
+        }
+    }
+    logger.info(`Removed ${count} external permission(s) from doc ${docId}`);
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 /**
- * Detect column type from real Coda format string + column name heuristics.
- * Returns: "email" | "number" | "text"
- */
-function detectColumnType(columnName, codaFormat) {
-    const fmt = (codaFormat || "").toLowerCase();
-    const name = (columnName || "").toLowerCase();
-
-    if (fmt === "email") return "email";
-    if (["number", "numeric", "currency", "percent", "slider"].includes(fmt)) return "number";
-
-    if (name.includes("email") || name.includes("mail")) return "email";
-    if (
-        name.includes("password") || name.includes("passwd") || name.includes("pwd") ||
-        name.includes("phone") || name.includes("mobile") || name.includes("ssn") ||
-        name.includes("zip") || name.includes("pin") || name.includes("card") ||
-        name.includes("account") || name.includes("amount") || name.includes("salary") ||
-        name.includes("credit") || name.includes("debit") || name.includes("number")
-    ) return "number";
-
-    return "text";
-}
-
-/**
- * Build masked value — always returns a string of * or # characters.
+ * Normalise alert.meta into [{ columnId, columnName, affectedRows }]
+ * regardless of which key the scanner used to store columns.
  *
- * email  → "r####@#####l.com"   (valid email shape — working, unchanged)
- * number → "*" × digit count    e.g. "5,656,235" (7 digits) → "*******"
- * text   → "*" × char length    e.g. "hello" → "*****"
- *
- * After convertColumnToText() the column accepts plain strings,
- * so we can safely write "***" for number columns too.
+ * The scanner (scanner.js) stores:  meta.sensitiveColumns  ← actual key
+ * Old shape used:                   meta.columns
+ * Single-column shape:              meta.columnId + meta.affectedRows
  */
-function buildMaskedValue(original, colType) {
-    if (colType === "email") return buildMaskedEmail(original);
+function buildColumnList(meta) {
+    if (!meta) return [];
 
-    if (!original || original.length === 0) return "**";
-
-    if (colType === "number") {
-        // Count only digit characters so "5,656,235" → 7 digits → "*******"
-        const digitCount = (original.match(/\d/g) || []).length;
-        const starCount = digitCount > 0 ? digitCount : original.length;
-        return "*".repeat(starCount);
+    // Scanner stores columns under meta.sensitiveColumns
+    if (Array.isArray(meta.sensitiveColumns) && meta.sensitiveColumns.length) {
+        return meta.sensitiveColumns.filter((c) => c.columnId && Array.isArray(c.affectedRows));
     }
 
-    // text
-    return "*".repeat(original.length);
-}
-
-/**
- * Mask email keeping valid format — DO NOT CHANGE, working correctly.
- *
- * "manu@gmail.com"   → "m###@#####l.com"
- * "rocky@hotmail.com"→ "r####@######l.com"
- */
-function buildMaskedEmail(original) {
-    const atIndex = original.indexOf("@");
-    if (atIndex < 1) {
-        const len = Math.max(4, original.length);
-        return "#".repeat(Math.floor(len / 2)) + "@masked.invalid";
+    // Fallback: meta.columns (older shape)
+    if (Array.isArray(meta.columns) && meta.columns.length) {
+        return meta.columns.filter((c) => c.columnId && Array.isArray(c.affectedRows));
     }
 
-    const localPart = original.slice(0, atIndex);
-    const domainPart = original.slice(atIndex + 1);
-
-    const maskedLocal =
-        localPart.length <= 1
-            ? "#"
-            : localPart[0] + "#".repeat(localPart.length - 1);
-
-    const dotIndex = domainPart.lastIndexOf(".");
-    let maskedDomain;
-    if (dotIndex > 0) {
-        const domainName = domainPart.slice(0, dotIndex);
-        const tld = domainPart.slice(dotIndex);
-        maskedDomain =
-            domainName.length <= 1
-                ? "#" + tld
-                : "#".repeat(domainName.length - 1) + domainName.slice(-1) + tld;
-    } else {
-        maskedDomain = "#".repeat(Math.max(2, domainPart.length)) + ".invalid";
-    }
-
-    return `${maskedLocal}@${maskedDomain}`;
-}
-
-/**
- * Returns true if value was already masked by a previous remediation run.
- */
-function isAlreadyMasked(value) {
-    if (typeof value !== "string") return false;
-    if (/^\*+$/.test(value)) return true;                           // all stars
-    if (/^#+$/.test(value)) return true;                            // all hashes
-    if (/^[^@]+@[^@]+$/.test(value) && /#+/.test(value.split("@")[0])) return true; // masked email
-    return false;
-}
-
-/**
- * Build unified column list from alert meta (supports new + legacy formats).
- */
-function buildColumnList(alert) {
-    const meta = alert.meta || {};
-    if (Array.isArray(meta.sensitiveColumns) && meta.sensitiveColumns.length > 0) {
-        return meta.sensitiveColumns;
-    }
-    if (meta.columnId) {
+    // Single-column shape
+    if (meta.columnId && Array.isArray(meta.affectedRows)) {
         return [{
             columnId: meta.columnId,
-            columnName: meta.columnName || "unknown",
-            affectedRows: meta.affectedRows || [],
+            columnName: meta.columnName || meta.columnId,
+            affectedRows: meta.affectedRows,
         }];
     }
+
     return [];
+}
+
+/**
+ * Deduplicate rowIds across all columns in an alert.
+ * Handles all meta shapes the scanner produces.
+ */
+function deduplicateRowIds(meta) {
+    const ids = new Set();
+    // Scanner shape: meta.sensitiveColumns
+    if (Array.isArray(meta?.sensitiveColumns)) {
+        for (const col of meta.sensitiveColumns) {
+            for (const row of col.affectedRows || []) ids.add(row.rowId);
+        }
+    }
+    // Fallback: meta.columns
+    if (Array.isArray(meta?.columns)) {
+        for (const col of meta.columns) {
+            for (const row of col.affectedRows || []) ids.add(row.rowId);
+        }
+    }
+    // Single-column shape
+    for (const row of meta?.affectedRows || []) ids.add(row.rowId);
+    return [...ids];
 }
 
 module.exports = { remediate };

@@ -1,10 +1,11 @@
 // src/services/scanner.js
-// Orchestrates all Coda security scanning rules.
 //
-// FIX (checkSensitiveTables):
-//   OLD: One alert per sensitive COLUMN  → Fix button only masked that one column
-//   NEW: One alert per TABLE with ALL sensitive columns bundled in meta.sensitiveColumns[]
-//        → Fix button masks every sensitive column in the table in one action
+// Alert strategy:
+//   • ONE alert per DOCUMENT for table sensitive data
+//     (all tables + all sensitive columns inside that doc are bundled together)
+//   • Page alerts are ONLY created for docs that have NO table alerts
+//     (prevents duplicate alerts — Coda page exports include table content)
+//   • Public / unused / external-sharing alerts remain one per doc as before
 
 const logger = require("../utils/logger");
 const { scanText, getHighestSeverity } = require("./detector");
@@ -12,9 +13,32 @@ const alertStore = require("./alertStore");
 
 const UNUSED_DAYS = parseInt(process.env.UNUSED_DAYS_THRESHOLD || "90");
 
-/**
- * Run all detection rules against every accessible Coda doc.
- */
+// ─── Column-name sensitivity map ──────────────────────────────────────────────
+const SENSITIVE_COLUMN_KEYWORDS = [
+    { keywords: ["password", "passwd", "pwd", "pass", "secret", "passphrase"], label: "Password / Secret", severity: "critical" },
+    { keywords: ["credit card", "creditcard", "card number", "cardnumber", "cc number"], label: "Credit Card Number", severity: "critical" },
+    { keywords: ["ssn", "social security", "national id", "tax id"], label: "Social Security Number", severity: "critical" },
+    { keywords: ["api key", "api_key", "apikey", "api token", "access token", "auth token"], label: "API Key / Token", severity: "critical" },
+    { keywords: ["bank account", "account number", "iban", "routing number"], label: "Bank Account / IBAN", severity: "critical" },
+    { keywords: ["private key", "rsa key", "ssh key"], label: "Private Key", severity: "critical" },
+    { keywords: ["aws key", "aws secret", "access key id"], label: "AWS Access Key", severity: "critical" },
+    { keywords: ["email", "e-mail", "mail"], label: "Email Address", severity: "medium" },
+    { keywords: ["phone", "mobile", "cell", "telephone"], label: "Phone Number", severity: "medium" },
+    { keywords: ["date of birth", "dob", "birthday", "birth date"], label: "Date of Birth", severity: "medium" },
+    { keywords: ["ip address", "ip_address", "ipaddress"], label: "IP Address", severity: "low" },
+];
+
+function getColumnNameSensitivity(columnName) {
+    const lower = columnName.toLowerCase().trim();
+    for (const entry of SENSITIVE_COLUMN_KEYWORDS) {
+        if (entry.keywords.some((kw) => lower.includes(kw))) {
+            return { label: entry.label, severity: entry.severity };
+        }
+    }
+    return null;
+}
+
+// ─── Main scan entry point ────────────────────────────────────────────────────
 async function runFullScan(codaClient) {
     logger.info("=== Starting full security scan ===");
     alertStore.setScanStatus("running");
@@ -24,14 +48,26 @@ async function runFullScan(codaClient) {
         const docs = await codaClient.listDocs();
         logger.info(`Found ${docs.length} documents to scan`);
 
+        // Track which docs already have a table alert so we don't double-alert via pages
+        const docsWithTableAlerts = new Set();
+
         for (const doc of docs) {
             logger.debug(`Scanning doc: ${doc.name} (${doc.id})`);
+
+            // Run independent checks in parallel
             await Promise.all([
                 checkUnusedDoc(doc),
                 checkPublicDoc(doc, codaClient),
-                checkSensitiveTables(doc, codaClient),
-                checkSensitivePages(doc, codaClient),
             ]);
+
+            // Table scan first — creates ONE alert per doc if any table has sensitive data
+            const hadTableAlert = await checkSensitiveTables(doc, codaClient);
+            if (hadTableAlert) docsWithTableAlerts.add(doc.id);
+
+            // Page scan only if this doc has NO table alert (avoids duplicates)
+            if (!docsWithTableAlerts.has(doc.id)) {
+                await checkSensitivePages(doc, codaClient);
+            }
         }
 
         alertStore.setScanStatus("completed");
@@ -48,31 +84,27 @@ async function checkUnusedDoc(doc) {
     try {
         const lastActivity = doc.updatedAt || doc.createdAt;
         if (!lastActivity) return;
-
-        const daysSince = Math.floor(
-            (Date.now() - new Date(lastActivity)) / (1000 * 60 * 60 * 24)
-        );
-
+        const daysSince = Math.floor((Date.now() - new Date(lastActivity)) / 86400000);
         if (daysSince >= UNUSED_DAYS) {
             alertStore.upsertAlert({
                 type: "unused_doc",
                 severity: daysSince > 180 ? "medium" : "low",
                 docId: doc.id,
                 docName: doc.name,
+                documentName: doc.name,
                 resourceId: doc.id,
                 resourceName: doc.name,
                 title: `Unused document: "${doc.name}"`,
-                description: `This document has not been modified in ${daysSince} days (threshold: ${UNUSED_DAYS} days).`,
-                meta: { daysSince, lastActivity, threshold: UNUSED_DAYS },
+                description: `Not modified in ${daysSince} days (threshold: ${UNUSED_DAYS} days).`,
+                meta: { docId: doc.id, daysSince, lastActivity, threshold: UNUSED_DAYS },
             });
-            logger.debug(`Alert: unused doc "${doc.name}" (${daysSince} days)`);
         }
     } catch (err) {
         logger.error(`checkUnusedDoc failed for ${doc.id}: ${err.message}`);
     }
 }
 
-// ─── Rule 2: Publicly Shared / Published Documents ────────────────────────────
+// ─── Rule 2: Public / Externally Shared Documents ─────────────────────────────
 async function checkPublicDoc(doc, codaClient) {
     try {
         if (doc.isPublished || doc.publishedAt) {
@@ -81,11 +113,12 @@ async function checkPublicDoc(doc, codaClient) {
                 severity: "critical",
                 docId: doc.id,
                 docName: doc.name,
+                documentName: doc.name,
                 resourceId: doc.id,
                 resourceName: doc.name,
                 title: `Published document: "${doc.name}"`,
-                description: `This document is publicly published and accessible without authentication.`,
-                meta: { publishedAt: doc.publishedAt, isPublished: true },
+                description: `Publicly published and accessible without authentication.`,
+                meta: { docId: doc.id, publishedAt: doc.publishedAt, isPublished: true },
             });
         }
 
@@ -101,14 +134,13 @@ async function checkPublicDoc(doc, codaClient) {
                 severity: "high",
                 docId: doc.id,
                 docName: doc.name,
+                documentName: doc.name,
                 resourceId: `${doc.id}_external`,
                 resourceName: doc.name,
                 title: `External sharing: "${doc.name}"`,
-                description: `Shared with ${externalPerms.length} external user(s): ${externalPerms
-                    .slice(0, 3)
-                    .map((p) => p.principal?.email)
-                    .join(", ")}`,
+                description: `Shared with ${externalPerms.length} external user(s): ${externalPerms.slice(0, 3).map((p) => p.principal?.email).join(", ")}`,
                 meta: {
+                    docId: doc.id,
                     externalUsers: externalPerms.map((p) => ({
                         email: p.principal?.email,
                         access: p.access,
@@ -124,103 +156,158 @@ async function checkPublicDoc(doc, codaClient) {
 
 // ─── Rule 3: Sensitive Data in Tables ─────────────────────────────────────────
 //
-// Strategy: scan every row × column pair, group findings by TABLE (not by column).
-// Each table gets ONE alert whose meta.sensitiveColumns[] lists every sensitive
-// column with its affected rows. The remediator then masks ALL columns at once.
+// Scans ALL tables in a document and creates a SINGLE alert for the whole doc.
+// This avoids multiple alerts per doc when the doc has several tables.
+//
+// Returns true if an alert was created, false otherwise.
 //
 async function checkSensitiveTables(doc, codaClient) {
     try {
         const tables = await codaClient.listTables(doc.id);
 
+        // Aggregate sensitive columns across ALL tables in this doc
+        // Structure: tableId → { tableName, sensitiveColumns: { colId → colData } }
+        const sensitiveByTable = {};
+
         for (const table of tables) {
-            // Fetch columns and rows in parallel
             const [columns, rows] = await Promise.all([
                 codaClient.listColumns(doc.id, table.id),
                 codaClient.listRows(doc.id, table.id),
             ]);
 
-            // Map: columnId → { columnId, columnName, affectedRows[], allFindings[] }
+            // Pre-compute column-level sensitivity
+            const columnMeta = {};
+            for (const col of columns) {
+                columnMeta[col.id] = {
+                    name: col.name,
+                    type: col.format?.type || "text",
+                    nameSensitivity: getColumnNameSensitivity(col.name),
+                };
+            }
+
+            // Accumulate per-column findings for this table
             const sensitiveColumns = {};
 
             for (const row of rows) {
-                for (const column of columns) {
-                    const cellValue = row.values?.[column.id];
+                for (const col of columns) {
+                    const cellValue = row.values?.[col.id];
                     if (cellValue === null || cellValue === undefined || cellValue === "") continue;
 
-                    const cellText = Array.isArray(cellValue)
-                        ? cellValue.join(" ")
-                        : String(cellValue);
+                    const cellText = Array.isArray(cellValue) ? cellValue.join(" ") : String(cellValue);
+                    if (cellText.trim() === "") continue;
 
-                    const findings = scanText(cellText);
-                    if (findings.length === 0) continue;
+                    const { nameSensitivity, type } = columnMeta[col.id];
+                    const valueFindings = scanText(cellText);
 
-                    // Init bucket for this column if first hit
-                    if (!sensitiveColumns[column.id]) {
-                        sensitiveColumns[column.id] = {
-                            columnId: column.id,
-                            columnName: column.name,
+                    if (!nameSensitivity && valueFindings.length === 0) continue;
+
+                    if (!sensitiveColumns[col.id]) {
+                        sensitiveColumns[col.id] = {
+                            columnId: col.id,
+                            columnName: col.name,
+                            columnType: type,
                             affectedRows: [],
                             allFindings: [],
                         };
                     }
 
-                    sensitiveColumns[column.id].affectedRows.push({
+                    sensitiveColumns[col.id].affectedRows.push({
                         rowId: row.id,
                         rowName: row.name || row.id,
-                        value: cellText, // original value stored for masking preview
+                        value: cellText,
                     });
-                    sensitiveColumns[column.id].allFindings.push(...findings);
+
+                    if (nameSensitivity) {
+                        sensitiveColumns[col.id].allFindings.push({
+                            patternId: "column_name",
+                            label: nameSensitivity.label,
+                            severity: nameSensitivity.severity,
+                            count: 1,
+                        });
+                    }
+                    sensitiveColumns[col.id].allFindings.push(...valueFindings);
                 }
             }
 
-            const sensitiveColumnList = Object.values(sensitiveColumns);
-            if (sensitiveColumnList.length === 0) continue;
-
-            // Deduplicate pattern labels across ALL columns for description
-            const allFindings = sensitiveColumnList.flatMap((c) => c.allFindings);
-            const patternLabels = [...new Set(allFindings.map((f) => f.label))];
-            const totalAffectedRows = new Set(
-                sensitiveColumnList.flatMap((c) => c.affectedRows.map((r) => r.rowId))
-            ).size;
-            const columnNames = sensitiveColumnList.map((c) => c.columnName).join('", "');
-
-            // ONE alert per table — meta.sensitiveColumns has everything the remediator needs
-            alertStore.upsertAlert({
-                type: "sensitive_table",
-                severity: getHighestSeverity(allFindings),
-                docId: doc.id,
-                docName: doc.name,
-                resourceId: table.id,
-                resourceName: table.name,
-                title: `Sensitive data in table "${table.name}"`,
-                description: `Found ${totalAffectedRows} row(s) with ${patternLabels.join(", ")} in column(s) "${columnNames}" in document "${doc.name}".`,
-                meta: {
+            const colList = Object.values(sensitiveColumns);
+            if (colList.length > 0) {
+                sensitiveByTable[table.id] = {
                     tableId: table.id,
                     tableName: table.name,
-                    // Array of ALL sensitive columns — remediator loops through ALL of them
-                    sensitiveColumns: sensitiveColumnList.map((c) => ({
+                    sensitiveColumns: colList,
+                };
+            }
+        }
+
+        // No sensitive data found in any table in this doc
+        const tableList = Object.values(sensitiveByTable);
+        if (tableList.length === 0) return false;
+
+        // ── Build ONE unified alert for the whole document ──────────────────
+        // Flatten all columns from all tables
+        const allSensitiveCols = tableList.flatMap((t) => t.sensitiveColumns);
+        const allFindings = allSensitiveCols.flatMap((c) => c.allFindings);
+        const patternLabels = [...new Set(allFindings.map((f) => f.label))];
+        const totalAffectedRows = new Set(
+            allSensitiveCols.flatMap((c) => c.affectedRows.map((r) => r.rowId))
+        ).size;
+        const columnNames = [...new Set(allSensitiveCols.map((c) => c.columnName))].join('", "');
+        const tableNames = tableList.map((t) => t.tableName).join(", ");
+
+        alertStore.upsertAlert({
+            type: "sensitive_table",
+            severity: getHighestSeverity(allFindings),
+            docId: doc.id,
+            docName: doc.name,
+            documentName: doc.name,
+            // resourceId keyed on doc (not table) so there's only ONE alert per doc
+            resourceId: `${doc.id}_tables`,
+            resourceName: tableNames,
+            title: `Sensitive data in "${doc.name}"`,
+            description: `Found ${totalAffectedRows} row(s) with ${patternLabels.join(", ")} in column(s) "${columnNames}".`,
+            meta: {
+                docId: doc.id,
+                // Pass ALL tables with their columns — remediator will loop through all
+                tables: tableList.map((t) => ({
+                    tableId: t.tableId,
+                    tableName: t.tableName,
+                    sensitiveColumns: t.sensitiveColumns.map((c) => ({
                         columnId: c.columnId,
                         columnName: c.columnName,
+                        columnType: c.columnType,
                         affectedRows: c.affectedRows,
                         patterns: [...new Set(c.allFindings.map((f) => f.label))],
                     })),
-                    // Flat list for UI display
-                    patternsSummary: patternLabels,
-                    totalAffectedRows,
-                },
-            });
+                })),
+                // Flat list of all sensitive columns (used by remediator's buildColumnList)
+                sensitiveColumns: allSensitiveCols.map((c) => ({
+                    columnId: c.columnId,
+                    columnName: c.columnName,
+                    columnType: c.columnType,
+                    affectedRows: c.affectedRows,
+                    patterns: [...new Set(c.allFindings.map((f) => f.label))],
+                })),
+                patternsSummary: patternLabels,
+                totalAffectedRows,
+                tableNames,
+            },
+        });
 
-            logger.info(
-                `Alert: sensitive table "${table.name}" in "${doc.name}" — ` +
-                `${sensitiveColumnList.length} column(s), ${totalAffectedRows} row(s), patterns: ${patternLabels.join(", ")}`
-            );
-        }
+        logger.info(
+            `Alert: sensitive tables in "${doc.name}" — ` +
+            `${allSensitiveCols.length} col(s) across ${tableList.length} table(s), ` +
+            `${totalAffectedRows} row(s), patterns: ${patternLabels.join(", ")}`
+        );
+
+        return true; // signal that this doc has table alerts
     } catch (err) {
         logger.warn(`checkSensitiveTables failed for ${doc.id}: ${err.message}`);
+        return false;
     }
 }
 
 // ─── Rule 4: Sensitive Content in Pages ───────────────────────────────────────
+// Only runs for docs that have NO table alerts (avoids duplicating table data).
 async function checkSensitivePages(doc, codaClient) {
     try {
         const pages = await codaClient.listPages(doc.id);
@@ -230,19 +317,23 @@ async function checkSensitivePages(doc, codaClient) {
 
             const findings = scanText(content);
             if (findings.length > 0) {
+                const patternLabels = [...new Set(findings.map((f) => f.label))];
                 alertStore.upsertAlert({
                     type: "sensitive_page",
                     severity: getHighestSeverity(findings),
                     docId: doc.id,
                     docName: doc.name,
+                    documentName: doc.name,
                     resourceId: page.id,
                     resourceName: page.name,
                     title: `Sensitive content on page "${page.name}"`,
-                    description: `Found ${findings.length} sensitive pattern(s) on page "${page.name}" in document "${doc.name}".`,
+                    description: `Found ${patternLabels.join(", ")} pattern(s) on this page.`,
                     meta: {
+                        docId: doc.id,
                         pageId: page.id,
                         pageName: page.name,
                         findings,
+                        patternsSummary: patternLabels,
                     },
                 });
                 logger.info(`Alert: sensitive page "${page.name}" in "${doc.name}"`);
